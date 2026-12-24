@@ -1,0 +1,6 @@
+.DS_Store
+solver/*.bin
+solver/rows_*
+solver/eq
+solver/gen
+solver/gen3
