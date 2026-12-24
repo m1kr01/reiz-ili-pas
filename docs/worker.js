@@ -5,7 +5,7 @@ const ready = Promise.all([fetch('data.json').then(r => r.json()), fetch('eq.bin
 
 // банк и остаток стека на текущей улице: до флопа + закрытые круги
 function line(a) {
-  const rc = E.reach(a.q, a.line); let pot = a.pot0 || rc.pot + (a.opp - 1) * rc.size, stack = rc.stack; const hist = [];
+  const jam = a.line.type === 'jam', rc = E.reach(a.q, jam ? { ...a.line, type: 'open', size: 999 } : a.line); if (jam) { const r = E.pre({ ...a.q, hand: 0 }).range; if (r) rc.he = r } let pot = a.pot0 || rc.pot + (a.opp - 1) * rc.size, stack = rc.stack; const hist = [];
   for (const d of a.hist) { const put = Math.min(stack, d.raise || d.bet || 0); hist.push({ n: 3 + hist.length, pot, stack, done: d }); pot += put * (1 + a.opp); stack = Math.max(0, stack - put) }
   return { pot, stack, ip: rc.ip, bf: rc.bf, size: rc.size, me: rc.me, he: E.widen(rc.he, a.k), hist, mMe: E.mass(rc.me), mHe: E.mass(E.widen(rc.he, a.k)) };
 }
