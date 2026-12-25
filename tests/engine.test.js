@@ -4,7 +4,7 @@
 const assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const DOCS = path.join(__dirname, '..', 'docs');
-const SECTIONS = ['cards', 'nash', 'icm', 'short', 'price', 'pre0', 'pre1', 'river', 'post', 'hist'];
+const SECTIONS = ['cards', 'nash', 'icm', 'short', 'price', 'pre0', 'pre1', 'river', 'post', 'hist', 'coach'];
 
 if (isMainThread) {
   const list = process.argv[2] ? [process.argv[2]] : SECTIONS.slice(), t0 = Date.now(); let bad = 0, ok = 0, live = 0;
@@ -28,6 +28,28 @@ function run(section) {
   const cards = s => s ? s.split(' ').map(x => '23456789TJQKA'.indexOf(x[0]) * 4 + 'shdc'.indexOf(x[1])) : [];
   const pays = [30, 20, 14, 10, 8, 6, 5, 4, 3], sum = a => a.reduce((x, y) => x + y, 0), near = (a, b, e, m = '') => assert(Math.abs(a - b) <= e, `${m}: получилось ${a}, должно быть ${b} ±${e}`);
   const base = { sb: .5, anteType: 'none', ante: 0, icm: false, left: 9, avg: 20, pays, oppIcm: false };
+  if (section === 'coach') {
+    const C = require(path.join(DOCS, 'coach.js')), bad = /NaN|undefined|null|Infinity|\[object/, flat = x => JSON.stringify(x, (k, v) => v === null ? undefined : v);
+    for (const t of ['open', 'push', 'def', 're', 'jam', 'icm']) test('разбор: ' + t, () => { for (let i = 0; i < 25; i++) {
+      const d = C.dealPre(t, i / 25), q = d.q, r = E.pre(q), x = C.pre(q, r), h = q.hand, L = C.mix(r, h), top = L[0][0], P = top !== 'f'; assert(!bad.test(flat(x)), flat(x)); assert(x.key.length > 30); near(sum(L.map(z => z[1])), 1, .05, 'частоты');
+      const g = C.gradePre(q, r, h, top); assert.equal(g.lvl, 3); const f = C.gradePre(q, r, h, 'f'); if (P && f.cost !== null) assert(f.cost >= 0 && f.cost < q.stacks[q.hero], 'цена паса ' + f.cost);
+      if (r.stake && Math.abs(r.eq - r.need) > .03) assert.equal(P, r.eq > r.need, 'ответ против цены'); if (x.vs && x.vs.g) near(sum(x.vs.g.map(z => z.s)), 1, 1e-6, 'состав рук');
+      for (const w of x.what) assert.equal(w.diff, w.k !== top) } });
+    test('цена ББ без выплат равна доле фишек', () => { const q = { ...base, n: 3, stacks: [10, 20, 30], hero: 0, acts: [null, null, null] }; near(C.unit(q), 100 / 60, 1e-9) });
+    test('олл-ин: разбор сходится с выгодой движка', () => { const q = { ...base, n: 2, anteType: 'bb', ante: 1, stacks: [10, 10], hero: 0, acts: [null, null] }; for (const n of ['A5o', 'K9s', '87s', '55', '72o']) { const h = H(n), r = E.pre({ ...q, hand: h }), s = C.shove(q, h);
+      // пас оставляет 9,5; все пасуют — 10 + блайнд 1 + анте 1; колл — на кону по 9: выигрыш 20, проигрыш 1
+      near(s.fold * 12 + (1 - s.fold) * (s.eq * 20 + (1 - s.eq) * 1) - 9.5, C.gain(q, r, h), .03, n) } });
+    test('после флопа: в повышавшего без позиции не ставят, цена ответа не отрицательна', () => { let n = 0; for (let i = 0; i < 400; i++) { const d = C.dealPost(.5); if (!d) continue; const a = d.a, L = E.reach({ ...a.q, acts: [] }, a.line), back = L.ip ? 'me' : 'he'; let lead = a.line.agg; for (const x of a.hist) { if (x.by) { assert(x.by === lead || x.by === back, 'ставка без позиции'); lead = x.by } else lead = null } if (a.his && L.ip) assert.notEqual(lead, 'me', 'ставка в меня без позиции'); assert(!a.board.some(c => a.hero.includes(c)) && new Set(a.board).size === a.board.length); n++ } assert(n > 380);
+      const r = { potNow: 10, acts: [{ k: 'x', f: .9, ev: 5 }, { k: 'b', to: 3, f: .1, ev: 4.95 }, { k: 'b', to: 10, f: 0, ev: 2 }] }; assert.deepEqual([0, 1, 2].map(i => C.gradePost(r, i).lvl), [3, 3, 0]); near(C.gradePost(r, 2).cost, 3, 1e-9) });
+    test('ривер: шансы против ставки сходятся с выгодой колла', () => { const q = { ...base, n: 6, anteType: 'bb', ante: 1, stacks: [40, 40, 40, 40, 40, 40], hero: 5, acts: [] }, L = E.reach(q, { type: 'open', agg: 'he', v: 3 });
+      for (const [h, b, bet] of [['9s 8h', 'Ts 9d 4c 2h Kd', .5], ['5d 4d', '5s Jd 7s Ts Jc', 1], ['Ah 7c', 'Qh 7d 2s 3c Jd', .33], ['Kc Qh', 'Kh 9c 4c 3c Qs', .75]]) { const his = L.pot * bet, r = E.post({ hero: cards(h).sort((x, y) => y - x), board: cards(b), me: L.me, he: L.he, pot: L.pot, stack: L.stack, ip: L.ip, bf: 1, opp: 1, my: 0, his, hist: [], iters: 500 }), c = r.acts.find(x => x.k === 'c'); near(r.eq * (r.potNow + r.toCall) - r.toCall, c.ev, .03 * (r.potNow + r.toCall), h + ' на ' + b) } });
+    test('раздача целиком: банк, карты и порядок ходов', () => { const how = {}; let n = 0, streets = 0; for (let i = 0; i < 26; i++) { const d = C.dealFull(.3), r = E.pre(d.q); assert(C.canPlay(d.q, r)); let st = C.begin(d.q, d.c, C.mix(r, d.q.hand)[0][0]), z = C.play(st, null, 12), g = 0; const P0 = C.lineOf(st), all = P0.pot + 2 * P0.stack;
+      while (!z.end) { assert(g++ < 16, 'раздача не кончается'); st = z.st; const L = C.lineOf(st); assert.equal(st.turn, 'me'); if (st.his) assert(st.his > st.my); assert(L.stack > 0 && st.my <= L.stack + 1e-6 && st.his <= L.stack + 1e-6, 'ставка больше стека'); near(L.pot + 2 * L.stack, all, 1e-6, 'фишки'); assert(!bad.test(JSON.stringify(C.history(C.spotOf(st)))));
+        const x = R(), call = st.his > st.my, a = call ? x < .15 ? { k: 'f' } : x < .8 || st.my || st.his >= L.stack - .1 ? { k: 'c' } : { k: 'b', to: Math.min(L.stack, st.his * 3) } : x < .5 ? { k: 'x' } : { k: 'b', to: x > .93 ? L.stack : Math.min(L.stack, L.pot * .6) }; z = C.play(st, a, 12) }
+      const e = z.end, cs = [...z.st.c, ...z.st.v, ...e.board]; assert.equal(new Set(cs).size, cs.length, 'карта повторилась'); assert(e.pot <= all + 1e-6 && e.pot >= P0.pot - 1e-6, 'банк ' + e.pot); if (e.how === 'show') assert.equal(e.board.length, 5); const H = C.history(C.spotOf(z.st), e).rows; near(H[H.length - 1].pot, e.pot, 1e-6, 'история'); assert.equal(H.length, e.streets - 1); how[e.how] = (how[e.how] || 0) + 1; streets += H.length } assert(how.show && how.fold + (how.hefold || 0), JSON.stringify(how)) });
+    test('граница и запись диапазона', () => { const m = new Float32Array(676), on = ['AA', 'KK', 'AKs', 'AQs', 'A5s', 'A4s', 'AKo']; for (let h = 0; h < 169; h++) m[h * 4 + (on.includes(HN[h]) ? 1 : 0)] = 1; const r = { kinds: ['f', 'c'], mix: m }; assert.equal(C.notation(r), 'KK+, AQs+, A5s–A4s, AKo'); assert.match(C.border(r, H('AJs')), /играют AQs\+ и A5s–A4s.*не хватает одной ступени/); assert.match(C.border(r, H('QQ')), /играют KK\+/) });
+    return;
+  }
   const acts = (n, o = {}) => Array.from({ length: n }, (_, i) => o[i] || null), eqs = (n, s) => Array(n).fill(s);
   const Pre = q => E.pre({ ...base, ...q, n: q.stacks.length, acts: acts(q.stacks.length, q.acts), hand: H(q.hand || 'AA') });
   const mix = (r, hand) => Object.fromEntries(r.kinds.map((k, i) => [k + (r.kinds.indexOf(k) < i ? '2' : ''), r.mix[H(hand) * 4 + i]]));

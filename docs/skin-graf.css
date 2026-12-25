@@ -1,6 +1,6 @@
 /* Графит: ответ читается по заливке. Рейз залит, колл обведён, пас тихий; цветной только олл-ин. */
-:root{--bg:#101011;--panel:#19191b;--soft:#232326;--line:#303034;--ink:#ececee;--mut:#98989f;--fold:#19191b;--foldink:#ececee;--rt:#ececee;--ct:#b5b5bc;--jt:#d3b574;--r:#ececee;--rink:#101011;--c:#9a9aa2;--sel:#ececee;--j:#d3b574;--jink:#1a1407;--tb:#17171a;--num:Onest,sans-serif;color-scheme:dark}
-:root[data-theme=light]{--bg:#fafafa;--panel:#f0f0f1;--soft:#e7e7e9;--line:#d8d8db;--ink:#161618;--mut:#66666c;--fold:#ececee;--foldink:#161618;--rt:#161618;--ct:#55555c;--jt:#765b1b;--r:#161618;--rink:#fafafa;--c:#6a6a71;--sel:#161618;color-scheme:light;--tb:#f0f0f1}
+:root{--bad:#e58a80;--good:#8fc9a5;--bg:#101011;--panel:#19191b;--soft:#232326;--line:#303034;--ink:#ececee;--mut:#98989f;--fold:#19191b;--foldink:#ececee;--rt:#ececee;--ct:#b5b5bc;--jt:#d3b574;--r:#ececee;--rink:#101011;--c:#9a9aa2;--sel:#ececee;--j:#d3b574;--jink:#1a1407;--tb:#17171a;--num:Onest,sans-serif;color-scheme:dark}
+:root[data-theme=light]{--bad:#a8362c;--good:#24694a;--bg:#fafafa;--panel:#f0f0f1;--soft:#e7e7e9;--line:#d8d8db;--ink:#161618;--mut:#66666c;--fold:#ececee;--foldink:#161618;--rt:#161618;--ct:#55555c;--jt:#765b1b;--r:#161618;--rink:#fafafa;--c:#6a6a71;--sel:#161618;color-scheme:light;--tb:#f0f0f1}
 body{font-family:Onest,sans-serif;font-size:15px}.num,.lv b,.cell.in input,.mid .pot,.cell.in .bb{font-weight:500;letter-spacing:-.04em;word-spacing:-.05em}.lv b{font-size:28px;line-height:1.1}
 .up{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:14px}.cell{background:none;border:1px solid var(--line);border-radius:10px}.cell .num,.cell.in input{font-size:20px}.cell.in .bb{font-size:16px;font-weight:400}.cell button{font-weight:300}.lnk{font-weight:500;text-decoration-color:var(--line)}
 .oval{background:none;padding:0;border:1px solid var(--line)}.oval::before{background:var(--tb);box-shadow:none;border-radius:130px}.oval::after{border:1px solid var(--line);inset:30px}
@@ -19,3 +19,4 @@ body{font-family:Onest,sans-serif;font-size:15px}.num,.lv b,.cell.in input,.mid 
 .cell.in .bb{font-size:14px}
 @media (max-width:374px){.cell.in{padding:0 11px}.cell.in input{font-size:19px}.cell.in .bb{font-size:13px}.btn{font-size:15px;padding:0 6px}.mid .card.k{width:31px;height:44px}}
 @media (max-width:374px){.lv b.lg{font-size:20px}.lv b.xl{font-size:17px}}
+.rng button.q{text-shadow:0 0 2px var(--panel),0 0 3px var(--panel),0 0 4px var(--panel)}

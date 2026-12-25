@@ -1,6 +1,6 @@
 // Расчёты в фоне, чтобы экран не замирал.
-importScripts('engine.js');
-const E = self.Engine;
+importScripts('engine.js', 'coach.js');
+const E = self.Engine, C = self.Coach;
 const ready = Promise.all([fetch('data.json').then(r => r.json()), fetch('eq.bin').then(r => r.arrayBuffer())]).then(([d, b]) => E.init(d, b));
 
 // банк и остаток стека на текущей улице: до флопа + закрытые круги
@@ -13,24 +13,17 @@ const FN = {
   pre: q => E.pre(q),
   press: q => E.press(q),
   line: a => { const { me, he, hist, ...r } = line(a); return r },
-  post: a => { const L = line(a), r = E.post({ hero: a.hero, board: a.board, me: L.me, he: L.he, pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf, opp: a.opp, my: Math.min(a.my, L.stack), his: Math.min(a.his, L.stack), hist: L.hist, iters: a.iters }); return { ...r, pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf } },
-  deal
+  post: a => { const L = line(a), r = E.post({ hero: a.hero, board: a.board, me: L.me, he: L.he, pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf, opp: a.opp, my: Math.min(a.my, L.stack), his: Math.min(a.his, L.stack), hist: L.hist, iters: a.iters, deep: a.deep }); return { ...r, pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf } },
+  train: a => train(a)
 };
-const pick = (...a) => a[Math.random() * a.length | 0], rr = (a, b) => a + Math.random() * (b - a);
-function deal(ctx) {
-  for (let g = 0; ; g++) try {
-    const n = ctx ? ctx.n : pick(5, 6, 7, 8, 9), x = Math.random(), sit = x < .5 || n === 2 ? 'first' : x < .75 ? 'raise' : x < .9 ? 'jam' : 're';
-    const bub = ctx ? ctx.icm : Math.random() < .35, d = ctx ? ctx.avg : sit === 'jam' ? rr(7, 24) : rr(8, 60);
-    const q = ctx ? { ...ctx } : { n, sb: .5, anteType: 'bb', ante: 1, icm: bub, left: bub ? 10 : 60, avg: d, pays: [30, 19, 13.5, 10, 8, 6.5, 5, 4.2, 3.8], oppIcm: false };
-    if (!ctx) q.stacks = Array.from({ length: n }, () => Math.round(d * rr(.55, 1.6))); q.acts = Array(n).fill(null); q.jamK = 1; q.myOpen = null;
-    if (sit === 'first') q.hero = Math.random() * (n - 1) | 0;
-    else if (sit === 're') { q.hero = Math.random() * (n - 1) | 0; q.acts[q.hero + 1 + (Math.random() * (n - 1 - q.hero) | 0)] = { t: 'r' } }
-    else { q.hero = 1 + (Math.random() * (n - 1) | 0); q.acts[Math.random() * q.hero | 0] = { t: sit === 'jam' ? 'j' : 'r' } }
-    if (sit === 're' && q.stacks[q.hero] < 17) continue;
-    // рука ближе к границе решения, чтобы вопросы были не пустыми
-    q.hand = 0; const r = E.pre(q); if (r.free) continue; const w = [], ev = r.ev; let t = 0; const ab = ev ? [...ev].map(Math.abs).sort((a, b) => a - b)[60] || 1 : 1;
-    for (let h = 0; h < 169; h++) { const top = Math.max(...r.mix.slice(h * 4, h * 4 + 4)); t += E.CW[h] * (ev ? .06 + Math.exp(-Math.abs(ev[h]) / ab * 1.2) : top < .97 ? 1 : .15); w.push(t) }
-    const u = Math.random() * t; q.hand = w.findIndex(z => z > u); return { q, r: E.pre(q) };
-  } catch (e) { if (g > 40) throw e }
+// вопрос тренажёра вместе с готовым разбором; spot — повтор старой раздачи, go — следующий шаг уже начатой
+const askPost = (a, c, st) => { const L = C.lineOf(a), r = E.post({ hero: a.hero, board: a.board, me: L.me, he: L.he, pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf, opp: 1, my: Math.min(a.my, L.stack), his: Math.min(a.his, L.stack), hist: L.hist, iters: { 3: 360, 4: 360, 5: 400 }[a.board.length], hi: 220, deep: 1 }); if (r.err || !r.resp) return null; Object.assign(r, { pot: L.pot, stack: L.stack, ip: L.ip, bf: L.bf }); return { t: 'post', q: a.q, spot: a, c, r, x: C.post(a, r), h: C.history(a), st, go: 1 } };
+const askPre = d => { const r = E.pre(d.q); return { t: 'pre', q: d.q, c: d.c, r, x: C.pre(d.q, r), go: C.canPlay(d.q, r) } };
+function train({ topic, hard, ctx, spot, go }) {
+  if (go) { const { st, end } = go.pre ? C.play(C.begin(go.pre.q, go.pre.c, go.k)) : C.play(go.st || C.resume(go.spot, go.c, go.v), go.act), a = C.spotOf(st); return !end && askPost(a, st.c, st) || { t: 'end', q: st.q, spot: a, c: st.c, v: st.v, end: end || { how: 'none' }, h: end ? C.history(a, end) : C.history(a) } }
+  if (spot) return spot.a && askPost(spot.a, spot.c) || askPre(spot.q ? spot : C.dealPre('def', hard, ctx));
+  if (topic === 'full') { const d = C.dealFull(hard, ctx); if (d) return askPre(d); topic = 'push' }
+  if (topic === 'post') { for (let i = 0; i < 4; i++) { const d = C.dealPost(hard, ctx), z = d && askPost(d.a, d.c); if (z) return z } topic = 'def' }
+  return askPre(C.dealPre(topic, hard, ctx));
 }
 onmessage = async e => { const { id, fn, a } = e.data; try { await ready; postMessage({ id, r: FN[fn](a) }) } catch (x) { postMessage({ id, err: String(x && x.stack || x) }) } };

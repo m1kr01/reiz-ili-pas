@@ -1,6 +1,6 @@
 'use strict';
 {
-const E = window.Engine, $ = s => document.querySelector(s), ru = E.ru, app = $('#app'), dlg = $('#dlg');
+const E = window.Engine, C = window.Coach, $ = s => document.querySelector(s), ru = E.ru, app = $('#app'), dlg = $('#dlg');
 const clone = x => JSON.parse(JSON.stringify(x)), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const num = v => { const x = parseFloat(String(v).replace(/[\s\u00a0]/g, '').replace(',', '.')); return isFinite(x) && x > 0 ? x : 0 };
 const sp = x => Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
@@ -12,10 +12,10 @@ const STRUCT = [100, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 3000, 4000
 const NEW = () => ({ cards: [null, null], acts: [], myOpen: null, jamK: 1, k: 1, fl: null });
 const BASE = { bb: 1000, sb: null, anteT: 'bb', ante: null, left: 10, paid: 9, shape: 1, pays: null, icm: true, oppIcm: false, avg: 20000, total: 0, avgAt: 0, struct: null, lv: 0, skin: 'graf', clk: { on: false, next: 0, mins: 15, rest: 15 * 6e4, due: 0, every: 0, in: 0, len: 10, until: 0 }, n: 5, hero: 2, ppl: [], unit: 'bb', theme: 'auto', tab: 'hand', hand: NEW() };
 const KEEP = ['bb', 'sb', 'anteT', 'ante', 'left', 'paid', 'shape', 'pays', 'icm', 'oppIcm', 'avg', 'total', 'n', 'hero', 'ppl', 'hand'];
-let S = clone(BASE), LOG = [], SC = { n: 0, ok: 0, run: 0, best: 0, own: 0 }, UNDO = [], LIVE = null, TR = null;
+let S = clone(BASE), LOG = [], SC = { n: 0, ok: 0, run: 0, best: 0, own: 0 }, UNDO = [], LIVE = null, TR = null, NX = null, TS = { n: 0, cost: 0, run: 0, best: 0, topic: 'mix', own: 0, top: {}, err: [] };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch { return d } };
-S = Object.assign(S, load('rp2', {})); LOG = load('rp2log', []); SC = Object.assign(SC, load('rp2sc', {})); LIVE = load('rp2live', null); S.clk = { ...clone(BASE.clk), ...S.clk };
-const save = () => { try { localStorage.setItem('rp2', JSON.stringify(S)); localStorage.setItem('rp2log', JSON.stringify(LOG)); localStorage.setItem('rp2sc', JSON.stringify(SC)); localStorage.setItem('rp2live', JSON.stringify(LIVE)) } catch { toast('Телефон не дал сохранить данные') } };
+S = Object.assign(S, load('rp2', {})); LOG = load('rp2log', []); SC = Object.assign(SC, load('rp2sc', {})); LIVE = load('rp2live', null); TS = Object.assign(TS, { run: SC.run, best: SC.best, own: SC.own }, load('rp2tr', {})); S.clk = { ...clone(BASE.clk), ...S.clk };
+const save = () => { try { localStorage.setItem('rp2', JSON.stringify(S)); localStorage.setItem('rp2log', JSON.stringify(LOG)); localStorage.setItem('rp2tr', JSON.stringify(TS)); localStorage.setItem('rp2live', JSON.stringify(LIVE)) } catch { toast('Телефон не дал сохранить данные') } };
 const snap = () => clone(Object.fromEntries(KEEP.map(k => [k, S[k]])));
 // отмена не трогает блайнды и табло; table = менялся состав стола
 const mark = table => { UNDO.push(clone(Object.fromEntries((table ? ['hand', 'hero', 'left', 'avg', 'total', 'n', 'ppl'] : ['hand', 'hero']).map(k => [k, S[k]])))); if (UNDO.length > 40) UNDO.shift() };
@@ -111,8 +111,8 @@ const btnPos = n => n === 2 ? 0 : n - 3;
 function ring(q, hero, acts, val, click, mid) {
   let ag = 0; const n = q.n, bp = btnPos(n), T = Array(n), at = p => { const t = 2 * Math.PI * ((p - hero + n) % n) / n; return [-Math.sin(t), Math.cos(t)] }, xy = ([x, y], dx = 0, dy = 0) => `left:calc(50% + ${(x * 41).toFixed(2)}% + ${dx}px);top:calc(50% + ${y.toFixed(3)}*(50% - 27px) + ${dy}px)`;
   for (let p = 0; p < n; p++) {
-    const a = acts[p]; let t = '', c = ''; if (p === hero) t = 'я'; else if (!a || a.t === 'f') { t = p < hero ? 'пас' : 'ждёт'; if (p < hero) c = 'out' }
-    else if (a.t === 'r') { t = (ag || p > hero ? '3-бет' : 'рейз') + (a.size ? ' ' + (S.unit === 'bb' ? ru(a.size) : short(rnd(a.size * S.bb))) : ''); c = 'r' } else if (a.t === 'j') { t = 'олл-ин'; c = 'j' } else if (a.t === 'c') { t = 'колл'; c = 'c' } else if (a.t === 'l') { t = 'лимп'; c = 'c' } else if (a.t === '4') { t = '4-бет'; c = 'r' } else if (a.t === '4j') { t = 'олл-ин'; c = 'j' }
+    const a = acts[p]; let t = '', c = ''; if (p === hero) t = 'я'; else if (!a || a.t === 'f') { const f = a || p < hero; t = f ? 'пас' : 'ждёт'; if (f) c = 'out' }
+    else if (a.t === 'r') { t = (ag || p > hero ? '3-бет' : 'рейз') + (a.size ? ' ' + (S.unit === 'bb' ? ru(a.size) : short(rnd(a.size * S.bb))) : ''); c = 'r' } else if (a.t === 'j') { t = 'олл-ин'; c = 'j' } else if (a.t === 'c') { t = 'колл'; c = 'c' } else if (a.t === 'l') { t = 'лимп'; c = 'c' } else if (a.t === 'x') t = 'чек'; else if (0) { } else if (a.t === '4') { t = '4-бет'; c = 'r' } else if (a.t === '4j') { t = 'олл-ин'; c = 'j' }
     if (a && 'rj'.includes(a.t)) ag++; const [v, avg] = val(p);
     T[p] = `<${click ? 'button' : 'div'} class="seat ${p === hero ? 'me' : ''} ${c} ${avg ? 'avg' : ''}" style="${xy(at(p))}" ${click ? `data-a="seat" data-v="${p}"` : ''}><b>${E.pn(p, n)}</b><span class="num">${v}</span><i>${t}</i></${click ? 'button' : 'div'}>`;
   }
@@ -211,7 +211,7 @@ function bets(f, I) {
 
 // ---------- нижняя кнопка: всегда следующий шаг
 function barHtml() {
-  if (S.tab !== 'hand') return ''; const f = S.hand.fl, r = PRE; let t = 'Выбрать карты', a = 'cards', dis = '';
+  if (S.tab === 'train' && TR && (TR.a !== undefined || TR.t === 'end')) { const g = TR.t !== 'end' && canGo(TR), main = TS.topic === 'full' || TR.st; if (!g) return `<div><button class="btn pri" data-a="deal">Следующая раздача</button></div>`; const w = TR.t === 'post' && step(TR).over ? 'Чем закончилось' : 'Играть дальше'; return `<div><button class="btn ${main ? '' : 'pri'}" data-a="deal">${main ? 'Новая' : 'Следующая'}</button><button class="btn ${main ? 'pri' : ''}" style="flex-grow:${main ? 2 : 1}" data-a="goon" ${TR.busy ? 'disabled' : ''}>${TR.busy ? 'Соперник думает…' : w}</button></div>` } if (S.tab !== 'hand') return ''; const f = S.hand.fl, r = PRE; let t = 'Выбрать карты', a = 'cards', dis = '';
   if (full()) { if (!f) { t = 'Флоп'; a = 'flop'; if (!r) dis = 'disabled' } else if (f.board.length < 5) { t = STR[f.board.length - 2]; a = 'next'; if (INFO && INFO.stack <= 1e-6) t += '' } else { t = 'След. раздача'; a = 'new' } }
   return `<div><button class="btn sq" data-a="undo" aria-label="Отменить последнее действие" ${UNDO.length ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>${a === 'new' ? '' : `<button class="btn" data-a="new">След. раздача</button>`}<button class="btn pri" data-a="${a}" ${dis}>${t}</button></div>`;
 }
@@ -235,20 +235,100 @@ function vTour() {
 ${S.icm ? `${seg('shape', SHAPES.map((x, i) => [i, x[0]]), S.pays ? '' : S.shape)}<details><summary>Проценты по местам: ${P.slice(0, 3).map(x => Math.round(x)).join(' / ')}…</summary><div class="f2">${P.slice(0, 20).map((x, i) => `<label>${i + 1} место, %<input class="fld" inputmode="decimal" data-i="pay" data-k="${i}" value="${ru(x)}"></label>`).join('')}</div></details><div class="row"><span>Соперники тоже учитывают выплаты</span>${sw('opp', S.oppIcm, 'Соперники учитывают выплаты')}</div>` : ''}</div>
 ${b ? `<div class="grp"><h2>С кем опаснее играть на всё</h2><table class="tb"><tr><th>Место</th><th>Стек</th><th>Потеря дороже</th><th>Нужно вместо 50%</th></tr>${b.map((x, p) => x === null ? '' : `<tr><td>${pos(p)}</td><td class="num">${stk(chips(p))}</td><td class="num">×${ru(x, 2)}</td><td class="num">${Math.round(100 * x / (1 + x))}%</td></tr>`).join('')}</table></div>` : ''}
 <div class="grp"><h2>Вид</h2>${seg('unit', [['bb', 'В блайндах'], ['ch', 'В фишках']], S.unit)}${seg('theme', [['auto', 'Как в телефоне'], ['dark', 'Тёмная'], ['light', 'Светлая']], S.theme)}<div class="sk">${[['graf', 'g', 'Графит'], ['dial', 'd', 'Циферблат']].map(([v, c, t]) => `<button data-a="skin" data-v="${v}" aria-pressed="${S.skin === v}"><i class="${c}"></i>${t}</button>`).join('')}</div></div>
-<div class="grp"><details><summary>Откуда ответы и где они ошибаются</summary><p>До флопа при стеке от 15 ББ ответы взяты из таблиц: программа играла сама с собой, пока менять решения не стало невыгодно. Игра после флопа в этих таблицах упрощена, поэтому руки на границе могут отличаться от больших солверов.</p><p>При стеке меньше 15 ББ и на олл-инах всё считается прямо в телефоне по настоящим стекам, блайндам, анте и выплатам.</p><p>После флопа против одного соперника телефон решает текущий круг ставок с несколькими размерами, следующий упрощает, а дальше доводит до вскрытия. Ривер самый точный, флоп самый приблизительный. Против двух и больше работает простое правило.</p><p>Диапазоны соперников условные: живые игроки часто платят шире и блефуют реже.</p></details><p class="sm mut">Версия 3.1.0. Подсказки во время раздачи запрещены правилами турниров и онлайн-румов.</p></div>`;
+<div class="grp"><details><summary>Откуда ответы и где они ошибаются</summary><p>До флопа при стеке от 15 ББ ответы взяты из таблиц: программа играла сама с собой, пока менять решения не стало невыгодно. Игра после флопа в этих таблицах упрощена, поэтому руки на границе могут отличаться от больших солверов.</p><p>При стеке меньше 15 ББ и на олл-инах всё считается прямо в телефоне по настоящим стекам, блайндам, анте и выплатам.</p><p>После флопа против одного соперника телефон решает текущий круг ставок с несколькими размерами, следующий упрощает, а дальше доводит до вскрытия. Ривер самый точный, флоп самый приблизительный. Против двух и больше работает простое правило.</p><p>Диапазоны соперников условные: живые игроки часто платят шире и блефуют реже.</p></details><p class="sm mut">Версия 3.2.0. Подсказки во время раздачи запрещены правилами турниров и онлайн-румов.</p></div>`;
 }
 
-// ---------- тренажёр
-async function deal() { TR = { wait: 1 }; draw(); try { const x = await fast('deal', SC.own ? { ...Qr(), acts: [] } : null); const h = E.COMB[x.q.hand]; TR = { ...x, c: h[Math.random() * h.length | 0].slice().sort((a, b) => b - a) } } catch { TR = { err: 1 } } if (S.tab === 'train') draw() }
+// ---------- тренажёр: темы, упор на слабые места, повтор ошибок, разбор от coach.js
+const TP = C.TOPICS, tst = t => TS.top[t] ??= { n: 0, ok: 0, cost: 0, r: .55, tight: 0, loose: 0 };
+let coachLane = null; const coach = a => (coachLane ??= lane(true))('train', a);
+// тема: чем хуже получается, тем чаще; каждая третья раздача — старая ошибка, если подошёл срок
+function ask() {
+  const own = TS.own ? { ...Qr(), acts: [], myOpen: null } : null, T = TS.topic, ripe = TS.err.filter(x => x.due <= TS.n + 1 && (T === 'mix' || T === x.t)); if (ripe.length && Math.random() < .5) { const x = ripe[Math.random() * ripe.length | 0]; return { topic: x.t, hard: 0, spot: x.s, id: x.id } }
+  let t = T; if (t === 'mix') { const L = Object.keys(TP).map(k => [k, .25 + 2 * (1 - tst(k).r)]); let u = Math.random() * L.reduce((a, x) => a + x[1], 0); t = L.find(x => (u -= x[1]) <= 0)?.[0] || 'open' } return { topic: t, hard: clamp((tst(t).r - .45) / .5, 0, 1), ctx: own };
+}
+const sig = () => TS.topic + TS.own + (TS.own ? JSON.stringify(Qr()) : '');
+const fetchQ = () => { const q = ask(), k = sig(); return { k, p: coach(q).then(z => ({ ...z, id: q.id, topic: z.x.topic, icm: z.t === 'pre' && z.q.icm && z.r.bf > 1.12 })) } };
+let dealNo = 0;
+async function deal() {
+  const me = ++dealNo; TR = { wait: 1 }; draw(); if (!NX || NX.k !== sig()) NX = fetchQ(); const cur = NX;
+  try { const z = await cur.p; if (me !== dealNo) return; TR = { ...z, at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } NX = null; if (S.tab === 'train') { draw(); scrollTo(0, 0) } if (!TR.err && !(TS.topic === 'full' && TR.go)) ahead();
+}
+const ahead = () => { NX = fetchQ(); NX.p.catch(() => { NX = null }) };
+// ---------- раздача дальше: мой ход, если он не обрывает её по ошибке, иначе верный
+const SN3 = ['Флоп', 'Тёрн', 'Ривер'], stName = z => z.t === 'post' ? SN3[z.spot.board.length - 3] : 'Префлоп';
+function step(z) {
+  if (z.t === 'post') { let a = z.r.acts[z.a], fix = 0; if (a.k === 'f' && z.g.lvl < 2) { a = z.r.acts[z.x.best]; fix = a.k !== 'f' } return { act: { k: a.k, to: a.to }, fix, over: a.k === 'f' } }
+  const top = C.mix(z.r, z.q.hand)[0][0], ok = 'rcl'.includes(z.a); return { k: ok ? z.a : top, fix: !ok };
+}
+const nextStep = z => { const w = step(z); return coach({ go: z.t === 'post' ? { st: z.st, spot: z.spot, c: z.c, v: z.r.sample, act: w.act } : { pre: { q: z.q, c: z.c }, k: w.k } }).then(x => ({ ...x, log: z.log, fix: w.fix })) };
+const canGo = z => z.a !== undefined && z.go && (z.t !== 'post' || !step(z).over || TS.topic === 'full' || z.st);
+async function goOn() {
+  const z = TR, me = ++dealNo; if (!z.next) { NX = null; z.next = nextStep(z) } TR = { ...z, busy: 1 }; draw();
+  try { const x = await z.next; if (me !== dealNo) return; TR = { ...x, topic: 'post', at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } if (S.tab === 'train') { draw(); scrollTo(0, 0) } if (TR.t === 'end') ahead();
+}
+const histHtml = h => `<div class="hst">${h.rows.map(x => `<div class="${x.now ? 'now' : ''}"><b>${x.t}${x.b.length ? `<span class="hc">${x.b.map(c => RK(c >> 2) + suit(c & 3)).join(' ')}</span>` : ''}</b><span>${esc(x.s)}</span><span class="num">${ru(x.pot)}</span></div>`).join('')}</div>`;
+// итог: вскрытие, банк и все мои решения с ценой
+function endHtml(z) {
+  const e = z.end, how = e.how, win = e.win, t = how === 'fold' ? 'Ты сбросил' : how === 'hefold' ? 'Он сбросил' : win === 'me' ? 'Банк твой' : win === 'he' ? 'Банк его' : 'Банк пополам', P = E.pn(z.spot.line.v, z.q.n), L = z.log || [], sum = L.reduce((a, x) => a + (x.cost || 0), 0), bad = L.filter(x => x.lvl < 2).length;
+  return `<div class="res"><b>${t}</b><span>банк ${ru(e.pot || 0)} ББ</span></div><div class="shw"><div><span class="lb">У тебя${how === 'show' ? ': ' + e.mine.toLowerCase() : ''}</span><div class="cards">${z.c.map(c => still(c)).join('')}</div></div><div><span class="lb">У ${P}${how === 'show' ? ': ' + e.his.toLowerCase() : ''}</span><div class="cards">${z.v.map(c => still(c)).join('')}</div></div></div>
+<p class="keyt">${bad ? `Ошибок: ${bad}. Вместе они стоят ${ru(sum, sum < 1 ? 2 : 1)} ББ, это и есть настоящий итог раздачи.` : 'Все решения верные.'} ${win === 'he' && how === 'show' && !bad ? 'Банк ушёл из-за карт, а не из-за игры: на дистанции такие решения приносят прибыль.' : win === 'me' && bad ? 'Банк достался тебе, но с такими ошибками на дистанции он уходит сопернику.' : ''}</p>
+<div class="sec"><h2>Твои решения</h2><table class="tb cal"><tr><th>Улица</th><th>Твой ход</th><th>Лучший</th><th>Цена</th></tr>${L.map(x => `<tr><td>${x.s}</td><td>${x.m}</td><td>${x.b}</td><td class="num l${x.lvl}">${x.cost === null ? '?' : x.cost < .005 ? '0' : '−' + ru(x.cost, x.cost < 1 ? 2 : 1)}</td></tr>`).join('')}</table></div><div class="sec"><h2>Как прошла раздача</h2>${histHtml(z.h)}</div>`;
+}
+function answer(k) {
+  if (TR.a !== undefined) return; const post = TR.t === 'post', g = TR.g = post ? C.gradePost(TR.r, +k) : C.gradePre(TR.q, TR.r, TR.q.hand, k); TR.a = post ? +k : k; const ok = g.lvl >= 2; TS.n++; TS.cost += g.cost || 0; TS.run = ok ? TS.run + 1 : 0; TS.best = Math.max(TS.best, TS.run);
+  for (const t of TR.icm ? [TR.topic, 'icm'] : [TR.topic]) { const x = tst(t); x.n++; x.ok += ok; x.cost += g.cost || 0; x.r += .15 * (ok - x.r); if (!ok && g.dir) x[g.dir === 'tight' || g.dir === 'soft' ? 'tight' : 'loose']++ }
+  // ошибка вернётся через несколько раздач; два верных ответа подряд — и она забыта
+  const i = TS.err.findIndex(x => x.id === TR.id); if (TR.id && i >= 0) { const x = TS.err[i]; if (!ok) Object.assign(x, { due: TS.n + 5, w: 0 }); else if (x.w) { TS.err.splice(i, 1); TR.done = 1 } else Object.assign(x, { w: 1, due: TS.n + 15 }) }
+  else if (!ok) { TS.err.unshift({ id: Date.now(), t: TR.topic, due: TS.n + 5, w: 0, s: post ? { a: TR.spot, c: TR.c } : { q: TR.q, c: TR.c } }); TS.err.length = Math.min(TS.err.length, 40) }
+  const nm = post ? j => C.act(TR.r.acts[j], TR.r.toCall > 0) : k => k === 'r' ? `Рейз до ${ru(TR.r.size)}` : VERB[k]; TR.log = [...(TR.log || []), { s: stName(TR), m: nm(TR.a), b: nm(post ? TR.x.best : C.mix(TR.r, TR.q.hand)[0][0]), cost: g.lvl === 3 ? 0 : g.cost, lvl: g.lvl }];
+  // пока читается разбор, ход соперника и следующая улица уже считаются
+  if ((TS.topic === 'full' || TR.st) && canGo(TR)) { NX = null; TR.next = nextStep(TR); TR.next.catch(() => { }) } else if (TS.topic === 'full') ahead();
+  save(); draw(); scrollTo(0, 0);
+}
+const cs = L => `<span class="cards">${L.map(c => still(c, 'k')).join('')}</span>`;
+function story(z) {
+  const { q } = z, post = z.t === 'post', K = z.r.kind, P = p => E.pn(p, q.n); if (!post) { const v = K.v === undefined ? '' : P(K.v); return K.k === 'first' ? q.hero ? 'Все до тебя сбросили.' : 'Ты ходишь первым.' : K.k === 'jam' ? `${v} поставил олл-ин.` : K.k === 'raise' ? `${v} сделал рейз.` : `Ты сделал рейз, ${v} перебил.` }
+  const r = z.r, a = z.spot; return r.toCall ? a.my ? `Он повысил до ${ru(a.his)} ББ. Доплатить ${ru(r.toCall)}.` : a.his >= r.stack - .06 ? `Он ставит олл-ин: ${ru(a.his)} ББ.` : `Он ставит ${ru(a.his)} ББ.` : r.ip ? 'Он сказал чек.' : 'Твой ход.';
+}
+const LV = ['Дорогая ошибка', 'Ошибка', 'Почти', 'Верно'];
 function vTrain() {
-  let o = `${hd('Тренажёр')}${seg('own', [[0, 'Любые ситуации'], [1, 'Как в моём турнире']], SC.own)}`; if (!TR || TR.wait) return o + `<p class="mut" style="margin-top:20px">Раздаю…</p>`; if (TR.err) return o + `<p style="margin-top:20px">Не получилось раздать. Проверь настройки турнира.</p>`;
-  const { q, r } = TR, K = r.kind, vn = K.v === undefined ? '' : E.pn(K.v, q.n), h = q.hand, Q1 = K.k === 'first' ? q.hero ? 'Все до тебя сбросили.' : 'Ты ходишь первым.' : K.k === 'jam' ? `${vn} поставил олл-ин.` : K.k === 'raise' ? `${vn} сделал рейз.` : `Ты сделал рейз, ${vn} перебил.`;
-  o += ring(q, q.hero, q.acts, p => [ru(q.stacks[p], q.stacks[p] < 20 ? 1 : 0), 0], 0, `<span class="pot">Банк ${ru(r.pot)} ББ</span><span class="lb" style="text-decoration:none">${q.icm ? `Осталось ${q.left}, призов ${q.pays.length}` : 'До призов далеко'}</span>`); const L = mixOf(r, h), nm = k => k === 'r' ? `Рейз до ${ru(r.size)}` : VERB[k];
-  o += verdict(TR.a ? VB(L[0][0]) : 'n', `<div class="cards">${TR.c.map(c => still(c)).join('')}</div>`, TR.a ? nm(L[0][0]).replace(/ до .*/, '') : '', TR.a ? nm(L[0][0]) === VERB[L[0][0]] ? 'Правильный ответ' : `Правильный ответ: ${nm(L[0][0]).toLowerCase()} ББ` : `<b style="font-size:19px">${Q1}</b><br>Что делаешь?`);
-  const used = [...new Set(r.kinds)].filter(k => { for (let i = 0; i < 169; i++) if (mixOf(r, i).some(x => x[0] === k)) return 1 }); if (!used.includes('f')) used.unshift('f');
-  o += `<div class="ans">${used.map(k => `<button class="b-${k} ${TR.a ? k === L[0][0] ? 'ok' : '' : ''} ${TR.a === k ? 'my' : ''}" data-a="ans" data-v="${k}" ${TR.a ? 'disabled' : ''}>${nm(k)}</button>`).join('')}</div>`;
-  if (TR.a) { const f = L.find(x => x[0] === TR.a)?.[1] || 0; o += `<div class="sec"><h2>${f >= .3 ? 'Верно' : f > .05 ? 'Допустимо, но чаще выгоднее другое' : 'Ошибка'}</h2></div>${bars(L.map(([k, f]) => ({ k, f, t: nm(k) })))}<button class="btn pri" style="width:100%;margin-top:14px" data-a="deal">Следующая раздача</button><div class="sec why">${r.why.map(x => `<p>${esc(x)}</p>`).join('')}${r.notes.map(x => `<p class="n sm">${esc(x)}</p>`).join('')}</div>` }
-  return o + `<div class="facts" style="margin-top:22px"><div><span class="lb">Верно из ${SC.n}</span><span class="num">${SC.n ? Math.round(100 * SC.ok / SC.n) + '%' : '0'}</span></div><div><span class="lb">Подряд</span><span class="num">${SC.run}</span></div><div><span class="lb">Рекорд</span><span class="num">${SC.best}</span></div></div><button class="lnk" data-a="rst">Сбросить счёт</button>`;
+  const all = TS.topic === 'mix', acc = TS.n ? Math.round(100 * Object.entries(TS.top).reduce((a, [k, x]) => a + (k === 'icm' ? 0 : x.ok), 0) / TS.n) : 0;
+  let o = `${hd('Тренажёр')}<button class="tsel" data-a="sh" data-v="topics"><span><span class="lb">Тема${TS.own ? ', стеки моего турнира' : ''}</span><b>${all ? 'Всё подряд, упор на слабое' : TS.topic === 'full' ? 'Раздача целиком' : TP[TS.topic]}</b></span><span class="tr"><span class="lb">Верно</span><span class="num">${TS.n ? acc + '%' : '–'}</span></span><span class="tr"><span class="lb">Подряд</span><span class="num">${TS.run}</span></span></button>`;
+  if (!TR || TR.wait) return o + `<p class="mut" style="margin-top:20px">${TS.topic === 'post' ? 'Считаю раздачу после флопа, первая может занять несколько секунд…' : 'Раздаю…'}</p>`; if (TR.err) return o + `<p style="margin-top:20px">Не получилось раздать. Проверь настройки турнира или выбери другую тему.</p><button class="btn pri" style="width:100%;margin-top:14px" data-a="deal">Попробовать ещё раз</button>`;
+  const { q, r, x } = TR, over = TR.t === 'end', post = TR.t === 'post' || over, a = TR.spot, done = TR.a !== undefined, mid = over ? `<span class="pot">Банк ${ru(TR.end.pot || 0)} ББ</span><div class="board">${(TR.end.board || a.board).map(c => still(c, 'k')).join('')}</div>` : post ? `<span class="pot">Банк ${ru(r.potNow)} ББ</span><div class="board">${a.board.map(c => still(c, 'k')).join('')}</div><span class="lb" style="text-decoration:none">В стеке ${ru(r.stack - a.my)} ББ</span>` : `<span class="pot">Банк ${ru(r.pot)} ББ</span><span class="lb" style="text-decoration:none">${q.icm ? `Осталось ${q.left}, призов ${q.pays.length}` : 'До призов далеко'}</span>`;
+  o += ring(q, q.hero, post ? q.acts.map((z, p) => p === q.hero ? null : p === a.line.v ? z : { t: 'f' }) : q.acts, p => [ru(q.stacks[p], q.stacks[p] < 20 ? 1 : 0), 0], 0, mid);
+  if (over) return o + endHtml(TR); if (post) o += histHtml(TR.h);
+  const cards = `<div class="cards">${TR.c.map(c => still(c)).join('')}</div>`, L = post ? null : C.mix(r, q.hand), nm = k => k === 'r' ? `Рейз до ${ru(r.size)}` : VERB[k];
+  if (!done) {
+    o += verdict('n', cards, '', `${TR.id ? '<span class="tagr">Повтор: здесь была ошибка</span>' : TR.fix ? '<span class="tagr">Играем дальше так, как было верно</span>' : ''}<b class="ask">${story(TR)}</b>${post ? r.ip ? 'Ты в позиции: ходишь вторым.' : 'Ты без позиции: ходишь первым.' : ''} Что делаешь?`);
+    const B = post ? r.acts.map((x, i) => [i, x.all && x.k === 'b' ? 'j' : x.k, C.act(x, r.toCall > 0), x.k === 'b' && !x.all ? `${Math.round(x.pct * 100)}% банка` : x.k === 'c' ? `${ru(r.toCall)} ББ` : x.k === 'b' ? `${ru(x.to)} ББ` : '']) : (() => { const u = [...new Set(r.kinds)].filter(k => { for (let i = 0; i < 169; i++) if (C.mix(r, i).some(x => x[0] === k)) return 1 }); if (!u.includes('f') && !u.includes('k')) u.unshift('f'); return u.map(k => [k, k, nm(k), k === 'r' ? 'ББ' : '']) })();
+    return o + `<div class="ans">${B.map(([v, k, t, d]) => `<button class="b-${k}" data-a="ans" data-v="${v}">${t}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
+  }
+  const g = TR.g, b = post ? r.acts[x.best] : null, top = post ? b.all && b.k === 'b' ? 'j' : b.k : L[0][0], title = post ? b.k === 'b' && !b.all ? r.toCall ? 'Рейз' : 'Ставка' : C.act(b) : VERB[top], sub = post ? b.k === 'b' ? `${r.toCall ? 'до ' : ''}${ru(b.to)} ББ` : '' : top === 'r' ? `до ${ru(r.size)} ББ` : top === 'j' ? `${ru(q.stacks[q.hero])} ББ` : '';
+  const mine = post ? C.act(r.acts[TR.a], r.toCall > 0).toLowerCase() : nm(TR.a).toLowerCase(), price = g.cost === null ? 'другой способ игры, точной цены нет' : g.cost >= .005 ? `это −${ru(g.cost, g.cost < 1 ? 2 : 1)} ББ` : '';
+  o += `<div class="res l${g.lvl}"><b>${LV[g.lvl]}</b><span>${g.lvl === 3 && !price ? `Твой ответ: ${mine}` : `Твой ответ: ${mine}${price ? ', ' + price : ''}`}${TR.done ? '. Ошибка закрыта' : ''}</span></div>`;
+  o += verdict(VB(top), cards, title, [sub, post ? '' : E.hn(q.hand)].filter(Boolean).join(', '));
+  o += `<p class="keyt">${esc(x.key)}</p>`;
+  o += bars(post ? r.acts.map((z, i) => ({ k: z.all && z.k === 'b' ? 'j' : z.k, f: z.f, t: C.act(z, r.toCall > 0) })).filter(z => z.f > .015).sort((p, q) => q.f - p.f) : L.map(([k, f]) => ({ k, f, t: nm(k) })));
+  const tb = R => `<table class="tb cal">${R.map(z => `<tr><td>${esc(z[0])}</td><td class="num">${esc(z[1])}</td></tr>`).join('')}</table>`;
+  o += `<div class="sec"><h2>Расчёт</h2>${tb(x.rows)}</div>`;
+  if (post) { const e = r.acts.map(z => z.ev), m = Math.max(...e); o += `<div class="sec"><h2>Сколько приносит каждый ход</h2>${tb(r.acts.map(z => [C.act(z, r.toCall > 0), z.ev >= m - 1e-9 ? `${ru(z.ev, 2)} ББ` : `${ru(z.ev, 2)} (−${ru(m - z.ev, 2)})`]))}</div>`;
+    if (x.cls.length) o += `<div class="sec"><h2>Как здесь играют все твои руки</h2><table class="tb cal"><tr><th>Группа</th><th>У тебя</th><th>У него</th><th>${x.mode[0].toUpperCase() + x.mode.slice(1)}</th></tr>${x.cls.map(z => `<tr><td>${z.t}</td>${[z.s, z.his, z.f].map((v, i) => `<td class="num">${i === 2 && z.s < .005 ? '–' : C.pc(v)}</td>`).join('')}</tr>`).join('')}</table></div>` }
+  if (x.vs?.g) { const D = ['var(--bad)', 'var(--line)', 'var(--good)']; o += `<div class="sec"><h2>Рука против диапазона ${x.vs.who}, ${C.pc(x.vs.w)} рук</h2><div class="comp">${x.vs.g.map((z, i) => `<i style="flex:${Math.max(z.s, .001)};background:${D[i]}"></i>`).join('')}</div>${x.vs.g.filter(z => z.s > .005).map(z => `<div class="vsr"><i style="background:${D[x.vs.g.indexOf(z)]}"></i><span>${z.n}<br><span class="sm mut">${z.ex}</span></span><span class="num">${C.pc(z.s)}</span></div>`).join('')}</div>` }
+  if (x.what?.length) o += `<div class="sec"><h2>${x.what.some(z => z.diff) ? 'Когда ответ меняется' : 'В соседних ситуациях ответ тот же'}</h2><table class="tb cal">${x.what.map(z => `<tr class="${z.diff ? 'df' : ''}"><td>${z.t}</td><td>${VERB[z.k]}${z.edge ? ', на границе' : ''}</td></tr>`).join('')}</table></div>`;
+  if (!post) o += `<div class="sec"><h2>Граница диапазона</h2>${x.border ? `<p>${esc(x.border)}</p>` : ''}${grid(r, q.hand)}<p class="sm mut">${cell !== null ? `<b>${E.hn(cell)}</b>: ${C.mix(r, cell).map(z => `${VERB[z[0]].toLowerCase()} ${Math.round(z[1] * 100)}%`).join(', ')}` : 'Выше диагонали одна масть (s), ниже разные (o). Нажми на клетку, чтобы увидеть частоты.'}</p><details><summary>Весь диапазон списком</summary><p>${esc(x.note) || 'Здесь не играет ни одна рука.'}</p></details></div>`;
+  if (x.notes.length) o += `<div class="sec"><h2>Ещё важно</h2><div class="why">${x.notes.map(z => `<p>${esc(z)}</p>`).join('')}</div></div>`;
+  return o + `<div class="sec"><button class="lnk" data-a="lab">Открыть раздачу в разборе и поменять условия</button></div>`;
+}
+function topicSheet() {
+  const row = (k, t, d, x) => `<button class="tpc" data-a="topic" data-v="${k}" aria-pressed="${TS.topic === k}"><span><b>${t}</b><span class="sm mut">${d}</span></span><span class="num">${x && x.n ? Math.round(100 * x.ok / x.n) + '%' : ''}</span></button>`;
+  const say = x => { if (!x || !x.n) return 'ещё не было'; const b = x.tight >= 3 && x.tight > 1.7 * x.loose ? ', чаще играешь слишком осторожно' : x.loose >= 3 && x.loose > 1.7 * x.tight ? ', чаще играешь слишком смело' : ''; return `${x.n} ${plural(x.n, 'раздача', 'раздачи', 'раздач')}, потери ${ru(100 * x.cost / x.n, 0)} ББ на 100${b}` };
+  return head('Что тренируем') + `<div>${row('full', 'Раздача целиком', 'от префлопа до вскрытия, соперник отвечает по расчёту')}${row('mix', 'Всё подряд', 'слабые темы и старые ошибки попадаются чаще')}${Object.entries(TP).map(([k, t]) => row(k, t, say(TS.top[k]), TS.top[k])).join('')}</div><div class="row"><span>Стеки и выплаты моего турнира</span>${sw('town', TS.own, 'Стеки и выплаты моего турнира')}</div><p class="sm mut">${TS.err.length ? `В очереди на повтор: ${TS.err.length} ${plural(TS.err.length, 'ошибка', 'ошибки', 'ошибок')}. ` : ''}Рекорд подряд: ${TS.best}. Потери показывают, сколько больших блайндов стоят твои ошибки.</p>${TS.n ? '<button class="lnk" data-a="rst">Сбросить статистику</button>' : ''}`;
+}
+// та же раздача на главном экране: можно менять стеки, места и размеры; турнир сохраняется
+function lab() {
+  const z = TR, q = z.q, n = q.n; if (!LIVE) LIVE = snap(); const B = S.bb; Object.assign(S, { n, hero: q.hero, left: Math.max(q.left, n), icm: q.icm, oppIcm: q.oppIcm, sb: null, anteT: q.anteType, ante: q.anteType === 'none' ? null : q.ante * B, avg: q.avg * B, paid: q.pays.length, pays: q.pays.slice(), ppl: [] }); S.total = S.avg * S.left; if (q.sb !== .5) S.sb = q.sb * B; for (let p = 0; p < n; p++) S.ppl[(p - q.hero + n) % n] = q.stacks[p] * B;
+  const a = z.spot; S.hand = { ...NEW(), cards: z.c.slice(), acts: q.acts.map(x => x && { ...x }), fl: a ? { v: a.line.v, type: a.line.type, agg: a.line.agg, opp: 1, size: a.line.size || null, pot0: null, board: a.board.slice(), my: a.my, his: a.his, hist: clone(a.hist) } : null }; UNDO = []; POST = INFO = null; S.tab = 'hand'; go(); scrollTo(0, 0);
 }
 // ---------- дневник
 const vLog = () => `${hd('Дневник')}${LOG.length ? LOG.map((x, i) => `<button class="it" data-a="open" data-v="${i}"><span class="cards">${x.s.hand.cards.map(c => still(c, 'k')).join('')}</span><span><b style="font-weight:600">${esc(x.t)}</b><br><span class="sm mut">${esc(x.d)}</span></span><span class="sm mut">${new Date(x.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}</span></button>`).join('') + '<p class="sm mut" style="margin-top:12px">Нажми на раздачу, чтобы разобрать её заново. Твой турнир при этом сохранится.</p>' : '<p class="mut">Пока пусто. На экране раздачи нажми «Сохранить раздачу в дневник», чтобы разобрать её дома.</p>'}`;
@@ -259,6 +339,7 @@ const head = t => `<div class="row"><h2>${t}</h2><button class="x" data-a="close
 let sheetLater = 0;
 function drawSheet() {
   if (!sheet) { if (dlg.open) dlg.close(); return } const ae = document.activeElement; if (dlg.open && dlg.dataset.t === sheet.t && ae?.matches?.('input') && dlg.contains(ae)) { sheetLater = 1; return } sheetLater = 0; const fresh = !dlg.open || dlg.dataset.t !== sheet.t, ly = dlg.querySelector('.lvs')?.scrollTop; let o = '';
+  if (sheet.t === 'topics') o = topicSheet();
   if (sheet.t === 'blinds') o = head('Блайнды и анте') + `<div>${gBlinds()}</div>`;
   if (sheet.t === 'stacks') o = head('Стеки игроков') + `<p class="sm mut">В фишках, примерно. Стек остаётся за человеком, когда баттон двигается.</p><div style="display:grid;gap:6px">${Array.from({ length: S.n }, (_, k) => { const p = (S.hero + k) % S.n, c = chips(p); return `<div class="pl"><b>${k ? pos(p) : 'Я, ' + pos(p)}</b><button data-a="sk" data-v="${k}:-1" aria-label="Меньше на блайнд">−</button><input class="fld" inputmode="decimal" data-i="skn" data-k="${k}" value="${S.ppl[k] == null ? '' : sp(c)}" placeholder="${sp(c)}" aria-label="Стек ${pos(p)}"><button data-a="sk" data-v="${k}:1" aria-label="Больше на блайнд">+</button><span class="num">${ru(inBB(c), 1)} ББ</span></div>` }).join('')}</div><button class="btn" data-a="skavg">Всем соперникам средний</button>`;
   if (sheet.t === 'left') o = head('С табло турнира') + `<div>${gAvg()}${gLeft()}</div>`;
@@ -348,7 +429,7 @@ const ACT = {
   cell(v) { cell = +v; draw() }, side() { side = side === 'me' ? 'he' : 'me'; draw() },
   antet(v) { S.anteT = v; S.struct.forEach(x => x.a = null); S.ante = null; re() }, n(v) { mark(1); const o = S.n, d = S.hero - o; S.n = +v; if (S.left < S.n) S.left = S.n; S.hero = clamp(S.n + d, 0, S.n - 1); S.hand.acts = []; S.hand.fl = null; re() }, shape(v) { S.shape = +v; S.pays = null; re() }, icm() { S.icm = !S.icm; re() }, opp() { S.oppIcm = !S.oppIcm; re() }, unit(v) { S.unit = v; re() }, theme(v) { S.theme = v; theme(); re() },
   st(v) { const [id, d] = v.split(':'), up = +d > 0; if (id === 'left') { setLeft(S.left + +d); if (S.left < S.n) { S.hand.acts = []; S.hand.fl = null } } if (id === 'paid') { S.paid = clamp(S.paid + +d, 1, 60); S.pays = null } if (id === 'avg') setAvg(Math.max(S.bb, S.avg + d * S.bb)); re() },
-  deal, ans(k) { TR.a = k; const f = mixOf(TR.r, TR.q.hand).find(x => x[0] === k)?.[1] || 0; SC.n++; if (f > .05) { SC.ok++; SC.run++; SC.best = Math.max(SC.best, SC.run) } else SC.run = 0; go() }, own(v) { SC.own = +v; deal() }, rst() { Object.assign(SC, { n: 0, ok: 0, run: 0, best: 0 }); go() },
+  deal() { cell = null; deal() }, ans: answer, goon: goOn, topic(v) { TS.topic = v; save(); close(); deal() }, town() { TS.own = +!TS.own; save(); drawSheet(); deal() }, lab, rst() { TS = { ...TS, n: 0, cost: 0, run: 0, best: 0, top: {}, err: [] }; save(); re() },
   keep() { const f = S.hand.fl, r = PRE, h = handIx(S.hand.cards); if (!r) return; const pr = f && POST && !POST.err ? VERB[groups(POST)[0].k === 'j' ? 'j' : groups(POST)[0].k] : r.free ? 'Банк' : preName(r, mixOf(r, h)[0][0])[0]; LOG.unshift({ at: Date.now(), s: snap(), t: `${E.hn(h)} на ${pos(S.hero)}, ${ru(inBB(chips(S.hero)))} ББ`, d: `${f ? STR[street(f)] : 'До флопа'}: ${pr.toLowerCase()}. ${S.left} ${plural(S.left, 'игрок', 'игрока', 'игроков')}` }); LOG.length = Math.min(LOG.length, 200); save(); toast('Сохранено в дневник') },
   open(v) { const x = LOG[+v]; if (!LIVE) LIVE = snap(); Object.assign(S, clone(x.s)); UNDO = []; POST = INFO = null; S.tab = 'hand'; go(); scrollTo(0, 0) }, back() { Object.assign(S, LIVE); LIVE = null; UNDO = []; POST = INFO = null; go() }
 };
@@ -375,7 +456,7 @@ let tt; function toast(t, b) { const el = $('#toast'); el.textContent = ''; cons
 // ---------- отрисовка
 function draw() {
   const a = document.activeElement; if (drag || a && app.contains(a) && a.matches('input')) { drawLater = 1; return } drawLater = 0; const open = !!app.querySelector('details[open]');
-  const ly = app.querySelector('.lvs')?.scrollTop; app.innerHTML = { hand: vHand, tour: vTour, train: vTrain, log: vLog }[S.tab](); if (open) app.querySelector('details')?.setAttribute('open', ''); const lv = app.querySelector('.lvs'); if (lv) lv.scrollTop = ly ?? Math.max(0, lv.querySelector('.cur').offsetTop - lv.offsetTop - 96); app.className = S.tab === 'hand' ? '' : 'nobar'; $('#bar').innerHTML = barHtml(); $('#bar').hidden = S.tab !== 'hand';
+  const ly = app.querySelector('.lvs')?.scrollTop; app.innerHTML = { hand: vHand, tour: vTour, train: vTrain, log: vLog }[S.tab](); if (open) app.querySelector('details')?.setAttribute('open', ''); const lv = app.querySelector('.lvs'); if (lv) lv.scrollTop = ly ?? Math.max(0, lv.querySelector('.cur').offsetTop - lv.offsetTop - 96); const bar = barHtml(); app.className = bar ? '' : 'nobar'; $('#bar').innerHTML = bar; $('#bar').hidden = !bar;
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 let drawLater = 0; document.addEventListener('focusout', () => setTimeout(() => { if (drawLater) draw(); if (sheetLater && sheet) drawSheet() }, 30));

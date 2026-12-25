@@ -1,6 +1,6 @@
 /* Циферблат: стол как классические часы — сталь, матовый циферблат, воронёная стрелка */
-:root{--bg:#14171b;--panel:#1c2025;--soft:#262b31;--line:#383f47;--ink:#e3e6ea;--mut:#9da5af;--fold:#23282e;--foldink:#e3e6ea;--rt:#9db6e4;--ct:#a9c0b6;--jt:#d8b298;--r:#38568c;--c:#4a6a5e;--j:#c79f84;--jink:#20130a;--d1:#262d37;--d2:#1a2028;--tick:#cfd5dc;--num:Jost,sans-serif;--sel:#7d9bd6;color-scheme:dark}
-:root[data-theme=light]{--bg:#eceef0;--panel:#f7f8f9;--soft:#dfe2e6;--line:#c8cdd3;--ink:#1b2027;--mut:#5a636e;--fold:#d9dde1;--foldink:#1b2027;--rt:#2b4675;--ct:#37564a;--jt:#7a4f33;--r:#2f4b7e;--d1:#fbfcfc;--d2:#e3e6e9;--tick:#3a424c;--sel:#2f4b7e;color-scheme:light}
+:root{--bad:#e89a8c;--good:#9ccbb3;--bg:#14171b;--panel:#1c2025;--soft:#262b31;--line:#383f47;--ink:#e3e6ea;--mut:#9da5af;--fold:#23282e;--foldink:#e3e6ea;--rt:#9db6e4;--ct:#a9c0b6;--jt:#d8b298;--r:#38568c;--c:#4a6a5e;--j:#c79f84;--jink:#20130a;--d1:#262d37;--d2:#1a2028;--tick:#cfd5dc;--num:Jost,sans-serif;--sel:#7d9bd6;color-scheme:dark}
+:root[data-theme=light]{--bad:#a3382f;--good:#2a6349;--bg:#eceef0;--panel:#f7f8f9;--soft:#dfe2e6;--line:#c8cdd3;--ink:#1b2027;--mut:#5a636e;--fold:#d9dde1;--foldink:#1b2027;--rt:#2b4675;--ct:#37564a;--jt:#7a4f33;--r:#2f4b7e;--d1:#fbfcfc;--d2:#e3e6e9;--tick:#3a424c;--sel:#2f4b7e;color-scheme:light}
 body{font-family:Jost,sans-serif;font-size:16px}.num,.lv b,.cell.in input,.mid .pot,.cell.in .bb{font-weight:400;word-spacing:0}.lv b{font-size:33px;letter-spacing:-.02em;line-height:1.05}
 .up{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500;border-radius:26px}.cell{border-radius:24px;border:1px solid var(--line)}.cell.in{padding:0 16px}.cell .num,.cell.in input{font-size:23px}.cell button{font-weight:300}.lnk{font-weight:400;text-decoration-color:var(--line)}
 .oval{background:linear-gradient(165deg,#eef1f4,#8b939c 28%,#d5dade 48%,#69717a 74%,#b7bdc4);padding:6px;box-shadow:0 8px 20px #0004}.oval::before{background:conic-gradient(from 20deg,var(--d1),var(--d2) 12%,var(--d1) 25%,var(--d2) 38%,var(--d1) 50%,var(--d2) 62%,var(--d1) 75%,var(--d2) 88%,var(--d1));box-shadow:inset 0 2px 6px #0005}
@@ -17,3 +17,4 @@ body{font-family:Jost,sans-serif;font-size:16px}.num,.lv b,.cell.in input,.mid .
 @media (max-width:374px){.cell.in{padding:0 11px}.cell.in input{font-size:19px}.cell.in .bb{font-size:13px}.btn{font-size:15px;padding:0 6px}.mid .card.k{width:31px;height:44px}}
 @media (max-width:374px){.lv b.lg{font-size:20px}.lv b.xl{font-size:17px}}
 .cell.in input{font-size:21px;letter-spacing:-.03em}@media (max-width:374px){.cell.in input{font-size:19px}}
+.rng button.q{text-shadow:0 0 2px var(--panel),0 0 3px var(--panel),0 0 4px var(--panel)}

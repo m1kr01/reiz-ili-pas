@@ -190,7 +190,7 @@ function pre(q) {
       for (let i = 0; i < 676; i++)m[i] = A.m[i] * (1 - w) + B.m[i] * w; for (let i = 0; i < 169; i++)ev[i] = A.ev[i] * (1 - w) + B.ev[i] * w;
       const nc = K.cal.length, x = Math.max(0, sz - 3.2), rg = freq(look(H + 'o' + idx(v), Math.max(15, eff), an, 1), 1), er = eqv(rg); if (x || nc) for (let i = 0; i < 169; i++) { const k = i * 4, H1 = hs(i), good = H1.p || H1.s && (H1.a === 0 || H1.b - H1.a <= 2 || H1.b <= 4); ev[i] -= x * clamp(1.1 - 2 * er[i], -.2, .35) * (1 + .3 * w); if (nc) { ev[i] += good ? .12 * nc + (h === n - 1 ? .1 : 0) : -.15 * nc; if (m[k + 2] + m[k + 3] > 0 && ev[i] < .9 * nc) { const mv = (m[k + 2] + m[k + 3]) * .7; m[k + 1] += mv; m[k + 2] *= .3; m[k + 3] *= .3 } } if (ev[i] < 0) { m[k] = 1; m[k + 1] = m[k + 2] = m[k + 3] = 0 } else if (nc && good && m[k] > .5) { m[k] = 0; m[k + 1] = 1 - m[k + 2] - m[k + 3] } }
       put(m, ['f', 'c', 'r', 'j'], ev); out.evU = 'bb'; out.size = half(sz * (tmul(idx(v), idx(h), eff, hu) + nc)); if (out.size > .42 * eff) { for (let k = 0; k < 676; k += 4) { m[k + 3] += m[k + 2]; m[k + 2] = 0 } }
-      const pot = an + invest().reduce((a, x) => a + Math.min(x, T.rest[h]), 0), pay = Math.max(0, Math.min(sz, T.rest[h]) - post[h]), need = pay / (pot + pay), e = er[hand]; out.pot = pot;
+      const pot = an + invest().reduce((a, x) => a + Math.min(x, T.rest[h]), 0), pay = Math.max(0, Math.min(sz, T.rest[h]) - post[h]), need = pay / (pot + pay), e = er[hand]; out.pot = pot; out.vr = rg; out.odds = { pay, pot, need, eq: e };
       out.facts.push(['Доплатить', ru(pay) + ' ББ'], ['В банке', ru(pot) + ' ББ'], ['Он открывает', Math.round(mass(rg) * 100) + '% рук']);
       out.why.push(`Доплатить ${ru(pay)} ББ в банк ${ru(pot)} ББ: в чистом виде окупается от ${Math.round(need * 100)}% побед. Против рук, с которыми открывается ${vn}, у тебя около ${Math.round(e * 100)}%.`);
       out.why.push(h === n - 1 ? (hu ? 'После флопа ты ходишь первым, поэтому часть шансов не реализуется.' : 'Блайнд уже вложен, поэтому защищаться можно широко, но без позиции часть шансов теряется.') : h === n - 2 ? 'С малого блайнда ты всю раздачу ходишь первым: чаще перебивай или сбрасывай, чем просто уравнивай.' : 'Позади ещё есть игроки, они могут перебить.');
@@ -200,7 +200,7 @@ function pre(q) {
     const sz = out.open = q.myOpen || osz(idx(h), eff, hu), bf = T.bf(h, v); out.eff = eff;
     if (K.jam || eff <= 27) { const t = look(`${H}r${idx(h)}${idx(v)}`, Math.max(15, eff), an, T.bf(v, h)); let rg = eff <= 45 ? freq(t, 3) : new Float32Array(169); if (mass(rg) < .015) rg = freq(t, 2, 3); if (eff > 45) rg = setOf(J60); allin([{ p: v, rg, all: 1 }], invest(sz)); out.bf = bf; if (!K.jam) { out.kinds = ['f', 'j']; out.why.unshift('При таком стеке его повторный рейз привязывает вас обоих к банку: отвечай олл-ином или пасом.') } }
     else { pressure(bf); const t = look(`${H}t${idx(h)}${idx(v)}`, Math.max(30, eff), an, bf), r3 = K.size || half(sz * tmul(idx(h), idx(v), eff, hu)); put(t.m, ['f', 'c', 'r', 'j']); out.size = half(r3 * 2.3); if (out.size > .42 * eff) for (let k = 0; k < 676; k += 4) { t.m[k + 3] += t.m[k + 2]; t.m[k + 2] = 0 }
-      const rg = freq(look(`${H}r${idx(h)}${idx(v)}`, eff, an, 1), 2, 3), iv = invest(sz), pay = r3 - sz, e = eqv(rg)[hand]; iv[v] = r3; const pot = an + iv.reduce((a, b) => a + b, 0); out.pot = pot;
+      const rg = freq(look(`${H}r${idx(h)}${idx(v)}`, eff, an, 1), 2, 3), iv = invest(sz), pay = r3 - sz, e = eqv(rg)[hand]; iv[v] = r3; const pot = an + iv.reduce((a, b) => a + b, 0); out.pot = pot; out.vr = rg; out.odds = { pay, pot, need: pay / (pot + pay), eq: e };
       out.facts.push(['Доплатить', ru(pay) + ' ББ'], ['В банке', ru(pot) + ' ББ'], ['Его 3-бет', Math.round(mass(rg) * 100) + '% рук']); out.why.push(`${vn} перебил твой рейз (это называют 3-бет) примерно до ${ru(r3)} ББ. Доплатить ${ru(pay)} в банк ${ru(pot)}: окупается от ${Math.round(100 * pay / (pot + pay))}%. Против его рук у тебя около ${Math.round(e * 100)}%.`) }
   } else if (K.k === 'four') {
     const o = osz(idx(v), eff, hu), my = half(o * tmul(idx(v), idx(h), eff, hu)), bf = T.bf(h, v), opn = freq(look(H + 'o' + idx(v), Math.max(15, eff), an, 1), 1), t = look(`${H}t${idx(v)}${idx(h)}`, Math.max(30, eff), an, T.bf(v, h)); out.eff = eff; const rg = opn.map((x, i) => x * (eff >= 55 && !K.jam ? t.m[i * 4 + 2] : t.m[i * 4 + 3] || 0)); const rr = mass(rg) < .008 ? setOf(J99) : rg;
@@ -342,8 +342,8 @@ function solver({ board, r, pot, stack, bf, path, iters, onProgress }) {
   }
   const avg = (n, a, i) => { let s = 0; for (const x of n.A) s += x[i]; return s ? n.A[a][i] / s : 1 / n.acts.length };
   // с какими весами оба дошли до конца path
-  const w = [Float32Array.from(r[0], x => x[2]), Float32Array.from(r[1], x => x[2])]; { let n = tr.root; for (const _ of path) { if (n.end) break; for (let i = 0; i < H[n.p]; i++)w[n.p][i] *= .05 + .95 * avg(n, n.pi, i); n = n.ch[n.pi] } }
-  return { node, avg, w, r, tr };
+  const w = [Float32Array.from(r[0], x => x[2]), Float32Array.from(r[1], x => x[2])], v = w.map(x => x.slice()); { let n = tr.root; for (const _ of path) { if (n.end) break; for (let i = 0; i < H[n.p]; i++){ const f = avg(n, n.pi, i); w[n.p][i] *= .05 + .95 * f; v[n.p][i] *= f } n = n.ch[n.pi] } }
+  return { node, avg, w, v, r, tr }; // w — с запасом 5% на неожиданную игру (для следующих улиц), v — ровно те веса, по которым посчитана выгода
 }
 const ITER = { 3: 1100, 4: 1100, 5: 500 };
 const toCombos = (p, bd) => combos(p, new Set(bd));
@@ -359,8 +359,8 @@ function post(q) {
   const bf = q.bf || 1, wm = q.ip ? 1 : 0, sig = [q.me, q.he].map(p => Array.from(p, x => x * 200 | 0).join()).join(';');
   // прошлые круги сужают диапазоны
   if (q.opp === 1) for (const s of q.hist || []) {
-    const b = bd.slice(0, s.n), key = JSON.stringify([b, s, q.hist.slice(0, q.hist.indexOf(s)), q.ip, bf, sig, hero]); let c = pc2.get(key);
-    if (!c) { const live = L => L.filter(x => !b.includes(x[0]) && !b.includes(x[1])); const A = live(norm(rm)), B = live(norm(rh)), R0 = wm ? [B, A] : [A, B]; if (!A.length || !B.length) break; const z = solver({ board: b, r: R0, pot: s.pot, stack: s.stack, bf, path: pathOf(q.ip, 0, 0, s.done), iters: ITER[s.n] * .5 | 0 }); c = [0, 1].map(p => { const mx = Math.max(...z.w[p]); return R0[p].map((x, i) => [x[0], x[1], z.w[p][i] / mx]).filter(x => x[2] > .004) }); if (pc2.size > 20) pc2.clear(); pc2.set(key, c) }
+    const b = bd.slice(0, s.n), key = JSON.stringify([b, s, q.hist.slice(0, q.hist.indexOf(s)), q.ip, bf, sig, hero, q.hi]); let c = pc2.get(key);
+    if (!c) { const live = L => L.filter(x => !b.includes(x[0]) && !b.includes(x[1])); const A = live(norm(rm)), B = live(norm(rh)), R0 = wm ? [B, A] : [A, B]; if (!A.length || !B.length) break; const z = solver({ board: b, r: R0, pot: s.pot, stack: s.stack, bf, path: pathOf(q.ip, 0, 0, s.done), iters: q.hi || ITER[s.n] * .5 | 0 }); c = [0, 1].map(p => { const mx = Math.max(...z.w[p]); return R0[p].map((x, i) => [x[0], x[1], z.w[p][i] / mx]).filter(x => x[2] > .004) }); if (pc2.size > 20) pc2.clear(); pc2.set(key, c) }
     rm = c[wm]; rh = c[1 - wm]; }
   const out = { cat: ev7([...hero, ...bd]) / C24 | 0, bcat: ev7(bd) / C24 | 0, draw: draws(hero, bd) }; out.name = CAT[out.cat];
   const toCall = Math.max(0, q.his - q.my), pot = q.pot; out.toCall = Math.min(toCall, q.stack - q.my); out.potNow = pot + q.my + q.his; out.need = toCall ? out.toCall / (out.potNow + out.toCall) : 0;
@@ -368,14 +368,26 @@ function post(q) {
   let rng = rh;
   if (q.opp === 1 && q.stack > 0) {
     const r = wm ? [rh, rm] : [rm, rh], z = solver({ board: bd, r, pot, stack: q.stack, bf, path: pathOf(q.ip, q.my, q.his), iters: q.iters || ITER[nb] }), n = z.node, i = rm.findIndex(x => x[0] === hero[0] && x[1] === hero[1]);
-    rng = rh.map((x, k) => [x[0], x[1], x[2] * z.w[1 - wm][k] / (x[2] || 1)]);
-    if (!n.end && n.p === wm) { const base = L0(q.my, bf, q.stack); out.acts = n.acts.map((a, k) => ({ k: a.k, to: a.to, all: a.to >= q.stack - 1e-6 && a.k !== 'x' && a.k !== 'f', f: z.avg(n, k, i), ev: n.Z[i] ? n.E[k][i] / n.Z[i] + base : 0, pct: a.k === 'b' ? (a.to - q.his) / (out.potNow + toCall) : 0 })); }
+    rng = rh.map((x, k) => [x[0], x[1], z.v[1 - wm][k]]);
+    if (!n.end && n.p === wm) { const base = L0(q.my, bf, q.stack); out.acts = n.acts.map((a, k) => ({ k: a.k, to: a.to, all: a.to >= q.stack - 1e-6 && a.k !== 'x' && a.k !== 'f', f: z.avg(n, k, i), ev: n.Z[i] ? n.E[k][i] / n.Z[i] + base : 0, pct: a.k === 'b' ? (a.to - q.his) / (out.potNow + toCall) : 0 })); if (q.deep) deepen(out, { z, n, wm, rm, rng, hero, bd, dead }) }
   }
   const live = rng.filter(x => !dead.has(x[0]) && !dead.has(x[1]) && x[2] > 1e-5); seed = 11; out.eq = mc(hero, bd, Array(q.opp).fill(live), 9000);
   // из чего состоит его диапазон
-  const g = [0, 0, 0, 0]; let t = 0, ahead = 0; const my = ev7([...hero, ...bd]), bpair = out.bcat; for (const x of live) { const c = [x[0], x[1]], e = ev7([...c, ...bd]), k = e / C24 | 0, d = nb < 5 ? draws(c, bd).outs : 0; t += x[2]; if (e > my) ahead += x[2]; g[k >= 2 && k > bpair ? 0 : k > bpair ? 1 : d >= 8 ? 2 : 3] += x[2] } out.comp = g.map(x => t ? x / t : 0); out.ahead = t ? ahead / t : 0; out.hw = t / 1326;
+  const g = [0, 0, 0, 0]; let t = 0, ahead = 0; const my = ev7([...hero, ...bd]); for (const x of live) { const c = [x[0], x[1]]; t += x[2]; if (ev7([...c, ...bd]) > my) ahead += x[2]; g[group(c, bd, out.bcat)] += x[2] } out.comp = g.map(x => t ? x / t : 0); out.ahead = t ? ahead / t : 0; out.hw = t / 1326;
   if (out.eq === null) { out.err = 'Диапазон соперника пуст: выбери «Шире».'; return out }
   if (!out.acts) out.acts = rule(out, q); return out;
+}
+// к какой группе относится рука: 0 сильная, 1 пара, 2 дро, 3 слабая
+const group = (c, bd, bcat) => { const k = ev7([...c, ...bd]) / C24 | 0; return k >= 2 && k > bcat && !(k === 2 && bcat === 1) ? 0 : k > bcat ? 1 : bd.length < 5 && draws(c, bd).outs >= 8 ? 2 : 3 }; // на спаренной доске «две пары» — это просто моя пара
+// для тренажёра: как играет весь мой диапазон и что соперник делает в ответ на каждую ставку
+function deepen(out, { z, n, wm, rm, rng, hero, bd, dead }) {
+  const A = n.acts, F = A.map(() => 0), cls = [0, 1, 2, 3].map(() => ({ s: 0, f: A.map(() => 0) })), W = z.v[wm]; let t = 0;
+  rm.forEach((x, i) => { const w = W[i], g = cls[group([x[0], x[1]], bd, out.bcat)]; t += w; g.s += w; A.forEach((_, k) => { const f = w * z.avg(n, k, i); F[k] += f; g.f[k] += f }) });
+  const live = rng.map((x, i) => [x[0], x[1], x[2], i]).filter(x => !dead.has(x[0]) && !dead.has(x[1]) && x[2] > 1e-5);
+  out.resp = A.map((a, k) => { const c = n.ch[k]; if (a.k !== 'b' || c.end || !live.length) return null; let s = 0, f = 0; const go = []; for (const [x, y, w, i] of live) { const p = z.avg(c, 0, i); s += w; f += w * p; if (w * (1 - p) > 1e-5) go.push([x, y, w * (1 - p)]) } return { fold: s ? f / s : 0, eq: go.length ? mc(hero, bd, [go], 4000) : null } });
+  if (live.length) { let u = Math.random() * live.reduce((a, x) => a + x[2], 0); const x = live.find(x => (u -= x[2]) <= 0) || live[0]; out.sample = [x[0], x[1]] } // карты соперника, если играть раздачу дальше
+  let e = 0, m = 0; const P = []; let q = 0; rm.forEach((x, i) => P.push(q += W[i])); for (let i = 0; i < 160; i++) { const u = (i + .5) / 160 * q, j = P.findIndex(v => v >= u), x = rm[j], L = rng.filter(y => y[2] > 1e-5 && y[0] !== x[0] && y[0] !== x[1] && y[1] !== x[0] && y[1] !== x[1]); if (!L.length) continue; const v = mc([x[0], x[1]], bd, [L], 60); if (v !== null) { e += v; m++ } }
+  out.mine = { f: F.map(x => t ? x / t : 0), cls: cls.map(g => ({ s: t ? g.s / t : 0, f: g.f.map(x => g.s ? x / g.s : 0) })), eq: m ? e / m : .5 };
 }
 const L0 = (x, bf, s) => x * (1 + (bf - 1) * x / Math.max(s, 1e-6));
 // несколько соперников: шансы против цены
@@ -389,6 +401,6 @@ function draws(he, bd) {
 }
 // сводка по выплатам для экрана турнира
 function press(q) { const T = table({ ...q, icm: 1 }), b = T.S.map((_, i) => i === q.hero ? null : T.bf(q.hero, i)); return { my: T.v0[q.hero], v: T.v0, bf: b } }
-root.Engine = { init, pre, post, reach, press, icm, nash, table, widen, mass, hs, hn, hi, pn, osz, ev7, eqv, look, freq, mc, combos, draws, solver, kindOf, ru, CW, COMB, setOf, R, CAT };
+root.Engine = { init, pre, post, reach, press, icm, nash, table, widen, mass, hs, hn, hi, pn, osz, ev7, eqv, Q, N, look, freq, mc, combos, draws, solver, kindOf, ru, CW, COMB, setOf, R, CAT };
 if (typeof module !== 'undefined') module.exports = root.Engine;
 })(typeof self !== 'undefined' ? self : globalThis);
