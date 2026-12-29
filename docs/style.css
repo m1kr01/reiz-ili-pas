@@ -111,3 +111,70 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 .hst{display:grid;grid-template-columns:auto 1fr auto;gap:9px 10px;align-items:baseline;margin:8px 0 10px;font-size:14px;line-height:1.35}.hst>div{display:contents;color:var(--mut)}.hst b{font-weight:600}.hst .now{color:var(--ink)}.hst .num{font-size:15px;text-align:right}.hc{display:inline-flex;gap:3px;margin-left:6px;align-items:center;font-weight:500;white-space:nowrap}.hc svg{width:11px;height:11px;fill:currentColor;margin:0 3px 0 -2px}
 .shw{display:grid;grid-template-columns:1fr 1fr;gap:14px}.shw .lb{white-space:normal;margin-bottom:6px}.cal .l0,.cal .l1{color:var(--bad)!important}.cal th{font-size:13px}
 @media (max-width:374px){.hst{font-size:13px}.hst b{line-height:1.25}.hc{margin-left:0;display:flex}}
+
+/* Тренажёр */
+.studyNav{display:flex;padding:3px;background:var(--panel);border-radius:12px;margin:6px 0 12px}
+.studyNav button{flex:1;min-height:40px;color:var(--mut);border-radius:9px;font-weight:500}
+.studyNav [aria-pressed=true]{background:var(--soft);color:var(--ink);box-shadow:0 1px 3px #0001}
+.study{display:grid;gap:15px;line-height:1.55}
+.study .sec{margin-top:5px}
+.study .tpc{padding:12px 0}
+.study .btn{white-space:normal;line-height:1.25}
+.study .lnk{min-height:42px}
+.studyDeal{display:flex;flex-wrap:wrap;gap:12px 28px;padding:14px;background:var(--panel);border-radius:14px}
+.studyCards{display:flex;gap:4px;margin-top:6px}
+.studyInput{display:flex;flex:1;align-items:center;padding:0 10px;border:1px solid var(--mut);border-radius:12px;color:var(--mut)}
+.studyInput input{width:100%;height:50px;background:transparent;color:var(--ink);font:500 22px var(--num);border:0}
+.studyResult{font-size:21px;font-weight:600}
+.lessonNote{background:var(--panel);padding:14px;border-radius:12px;line-height:1.5;margin:10px 0}
+.lessonNote p{margin-top:6px}
+.study .lessonNote{margin:0}
+.segments{display:flex;gap:5px}
+.segments i{flex:1;height:3px;background:currentColor;color:var(--line)}
+.segments .now{color:var(--ink)}
+.study .right{color:var(--good)}
+.study .miss{color:var(--jt)}
+.studyNav button,.study button,.study input{scroll-margin-bottom:90px}
+@media(max-height:700px){
+ .study{gap:9px;font-size:14px}
+ .study .lnk{min-height:36px}
+ .studyDeal{padding:9px;gap:7px 24px}
+ .study h2{font-size:16px}
+ .studyNav{margin:2px 0 5px}
+}
+
+/* Сохраняем одну разметку и введённый ответ при смене ширины. */
+.brief,.exercise{display:grid;gap:inherit;align-content:start}
+.studyNav button,.study .lnk{min-height:44px}
+.studyInput input{-webkit-appearance:none;padding:0;outline:none}
+.studyInput:focus-within{outline:2px solid var(--sel)}
+.study:has(#studyValue){padding-bottom:var(--keyboard-space,0px)}
+
+body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+nav,.bar{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+@media(max-width:374px){
+ .tsel{gap:9px;padding-inline:10px}
+ .studyDeal{column-gap:12px;padding:10px}
+ .studyNav{margin-bottom:4px}
+ .study{gap:10px}
+ .study .btn{font-size:16px}
+ .assignment .row{gap:6px}
+}
+@media(min-width:680px){
+ #app.training{max-width:960px}
+ .practice,.assignment,.syllabus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start}
+ .practice{margin-top:16px}
+ .syllabus>.sec:nth-child(2){grid-column:2;grid-row:1/3}
+ .response .vb{margin-inline:0;border-radius:12px}
+ .situation .tbl{margin-top:0}
+ .studyDeal{gap:14px 22px}
+ .assignment,.syllabus{margin-top:18px}
+ .training .studyNav{max-width:440px;margin-inline:auto}
+ .training .hd{max-width:100%}
+ .training .tsel{padding-inline:18px}
+ .training .ans button{font-size:23px}
+}
+@media(min-width:680px) and (min-height:590px){
+ .situation,.brief{position:sticky;top:calc(10px + env(safe-area-inset-top))}
+ .brief:has(details[open]){position:static}
+}

@@ -211,6 +211,7 @@ function bets(f, I) {
 
 // ---------- нижняя кнопка: всегда следующий шаг
 function barHtml() {
+  if(S.tab==='train'&&studying)return '';
   if (S.tab === 'train' && TR && (TR.a !== undefined || TR.t === 'end')) { const g = TR.t !== 'end' && canGo(TR), main = TS.topic === 'full' || TR.st; if (!g) return `<div><button class="btn pri" data-a="deal">Следующая раздача</button></div>`; const w = TR.t === 'post' && step(TR).over ? 'Чем закончилось' : 'Играть дальше'; return `<div><button class="btn ${main ? '' : 'pri'}" data-a="deal">${main ? 'Новая' : 'Следующая'}</button><button class="btn ${main ? 'pri' : ''}" style="flex-grow:${main ? 2 : 1}" data-a="goon" ${TR.busy ? 'disabled' : ''}>${TR.busy ? 'Соперник думает…' : w}</button></div>` } if (S.tab !== 'hand') return ''; const f = S.hand.fl, r = PRE; let t = 'Выбрать карты', a = 'cards', dis = '';
   if (full()) { if (!f) { t = 'Флоп'; a = 'flop'; if (!r) dis = 'disabled' } else if (f.board.length < 5) { t = STR[f.board.length - 2]; a = 'next'; if (INFO && INFO.stack <= 1e-6) t += '' } else { t = 'След. раздача'; a = 'new' } }
   return `<div><button class="btn sq" data-a="undo" aria-label="Отменить последнее действие" ${UNDO.length ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>${a === 'new' ? '' : `<button class="btn" data-a="new">След. раздача</button>`}<button class="btn pri" data-a="${a}" ${dis}>${t}</button></div>`;
@@ -235,7 +236,7 @@ function vTour() {
 ${S.icm ? `${seg('shape', SHAPES.map((x, i) => [i, x[0]]), S.pays ? '' : S.shape)}<details><summary>Проценты по местам: ${P.slice(0, 3).map(x => Math.round(x)).join(' / ')}…</summary><div class="f2">${P.slice(0, 20).map((x, i) => `<label>${i + 1} место, %<input class="fld" inputmode="decimal" data-i="pay" data-k="${i}" value="${ru(x)}"></label>`).join('')}</div></details><div class="row"><span>Соперники тоже учитывают выплаты</span>${sw('opp', S.oppIcm, 'Соперники учитывают выплаты')}</div>` : ''}</div>
 ${b ? `<div class="grp"><h2>С кем опаснее играть на всё</h2><table class="tb"><tr><th>Место</th><th>Стек</th><th>Потеря дороже</th><th>Нужно вместо 50%</th></tr>${b.map((x, p) => x === null ? '' : `<tr><td>${pos(p)}</td><td class="num">${stk(chips(p))}</td><td class="num">×${ru(x, 2)}</td><td class="num">${Math.round(100 * x / (1 + x))}%</td></tr>`).join('')}</table></div>` : ''}
 <div class="grp"><h2>Вид</h2>${seg('unit', [['bb', 'В блайндах'], ['ch', 'В фишках']], S.unit)}${seg('theme', [['auto', 'Как в телефоне'], ['dark', 'Тёмная'], ['light', 'Светлая']], S.theme)}<div class="sk">${[['graf', 'g', 'Графит'], ['dial', 'd', 'Циферблат']].map(([v, c, t]) => `<button data-a="skin" data-v="${v}" aria-pressed="${S.skin === v}"><i class="${c}"></i>${t}</button>`).join('')}</div></div>
-<div class="grp"><details><summary>Откуда ответы и где они ошибаются</summary><p>До флопа при стеке от 15 ББ ответы взяты из таблиц: программа играла сама с собой, пока менять решения не стало невыгодно. Игра после флопа в этих таблицах упрощена, поэтому руки на границе могут отличаться от больших солверов.</p><p>При стеке меньше 15 ББ и на олл-инах всё считается прямо в телефоне по настоящим стекам, блайндам, анте и выплатам.</p><p>После флопа против одного соперника телефон решает текущий круг ставок с несколькими размерами, следующий упрощает, а дальше доводит до вскрытия. Ривер самый точный, флоп самый приблизительный. Против двух и больше работает простое правило.</p><p>Диапазоны соперников условные: живые игроки часто платят шире и блефуют реже.</p></details><p class="sm mut">Версия 3.2.0. Подсказки во время раздачи запрещены правилами турниров и онлайн-румов.</p></div>`;
+<div class="grp"><details><summary>Откуда ответы и где они ошибаются</summary><p>До флопа при стеке от 15 ББ ответы взяты из таблиц: программа играла сама с собой, пока менять решения не стало невыгодно. Игра после флопа в этих таблицах упрощена, поэтому руки на границе могут отличаться от больших солверов.</p><p>При стеке меньше 15 ББ и на олл-инах всё считается прямо в телефоне по настоящим стекам, блайндам, анте и выплатам.</p><p>После флопа против одного соперника телефон решает текущий круг ставок с несколькими размерами, следующий упрощает, а дальше доводит до вскрытия. Ривер самый точный, флоп самый приблизительный. Против двух и больше работает простое правило.</p><p>Диапазоны соперников условные: живые игроки часто платят шире и блефуют реже.</p></details><p class="sm mut">Версия 3.3.0. Подсказки во время раздачи запрещены правилами турниров и онлайн-румов.</p></div>`;
 }
 
 // ---------- тренажёр: темы, упор на слабые места, повтор ошибок, разбор от coach.js
@@ -251,7 +252,7 @@ const fetchQ = () => { const q = ask(), k = sig(); return { k, p: coach(q).then(
 let dealNo = 0;
 async function deal() {
   const me = ++dealNo; TR = { wait: 1 }; draw(); if (!NX || NX.k !== sig()) NX = fetchQ(); const cur = NX;
-  try { const z = await cur.p; if (me !== dealNo) return; TR = { ...z, at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } NX = null; if (S.tab === 'train') { draw(); scrollTo(0, 0) } if (!TR.err && !(TS.topic === 'full' && TR.go)) ahead();
+  try { const z = await cur.p; if (me !== dealNo) return; TR = { ...z, at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } NX = null; if (S.tab === 'train' && !studying) { draw(); scrollTo(0, 0) } if (!TR.err && !(TS.topic === 'full' && TR.go)) ahead();
 }
 const ahead = () => { NX = fetchQ(); NX.p.catch(() => { NX = null }) };
 // ---------- раздача дальше: мой ход, если он не обрывает её по ошибке, иначе верный
@@ -264,7 +265,7 @@ const nextStep = z => { const w = step(z); return coach({ go: z.t === 'post' ? {
 const canGo = z => z.a !== undefined && z.go && (z.t !== 'post' || !step(z).over || TS.topic === 'full' || z.st);
 async function goOn() {
   const z = TR, me = ++dealNo; if (!z.next) { NX = null; z.next = nextStep(z) } TR = { ...z, busy: 1 }; draw();
-  try { const x = await z.next; if (me !== dealNo) return; TR = { ...x, topic: 'post', at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } if (S.tab === 'train') { draw(); scrollTo(0, 0) } if (TR.t === 'end') ahead();
+  try { const x = await z.next; if (me !== dealNo) return; TR = { ...x, topic: 'post', at: Date.now() } } catch (e) { console.warn(e); if (me !== dealNo) return; TR = { err: 1 } } if (S.tab === 'train' && !studying) { draw(); scrollTo(0, 0) } if (TR.t === 'end') ahead();
 }
 const histHtml = h => `<div class="hst">${h.rows.map(x => `<div class="${x.now ? 'now' : ''}"><b>${x.t}${x.b.length ? `<span class="hc">${x.b.map(c => RK(c >> 2) + suit(c & 3)).join(' ')}</span>` : ''}</b><span>${esc(x.s)}</span><span class="num">${ru(x.pot)}</span></div>`).join('')}</div>`;
 // итог: вскрытие, банк и все мои решения с ценой
@@ -291,24 +292,180 @@ function story(z) {
   const r = z.r, a = z.spot; return r.toCall ? a.my ? `Он повысил до ${ru(a.his)} ББ. Доплатить ${ru(r.toCall)}.` : a.his >= r.stack - .06 ? `Он ставит олл-ин: ${ru(a.his)} ББ.` : `Он ставит ${ru(a.his)} ББ.` : r.ip ? 'Он сказал чек.' : 'Твой ход.';
 }
 const LV = ['Дорогая ошибка', 'Ошибка', 'Почти', 'Верно'];
+const D=window.Study, record=load('rp2study',{stats:{},review:[]});
+let lesson=null, studying=false;
+const studyNav=()=>`<div class="studyNav">${['Раздачи','Математика'].map((t,i)=>`<button data-a="study" data-v="${i}" aria-pressed="${studying===!!i}">${t}</button>`).join('')}</div>`;
+const reviewDue=()=>record.review.filter(x=>x.due<=Date.now()).sort((a,b)=>a.due-b.due);
+function startLesson(k,i){
+ const n=record.stats[k]?.seq||0;
+ lesson={...D.make(k,i??n),index:0,results:[],repeat:i!==undefined};
+ if(i===undefined){
+  const stats=record.stats[k]??={n:0,ok:0,seq:0};
+  stats.seq++;
+ }
+ studying=true;
+ draw();scrollTo(0,0);
+}
+function studyMenu(){
+ const due=reviewDue(), items=Object.entries(D.names);
+ const ordered=items.slice().sort(([a],[b])=>{
+  const score=k=>{const s=record.stats[k];return s?.n?(s.ok+1)/(s.n+2):0};
+  return score(a)-score(b);
+ });
+ const pick=due[0]?.k||ordered[0][0];
+ return `<section class="study syllabus"><div class="sec"><span class="lb">${due.length?'На повтор сегодня · '+due.length:'Следующая тренировка'}</span>
+ <button class="btn pri" data-a="recommend" data-v="${pick}">${due.length?'Повторить':'Начать'} · ${D.names[pick][0]}</button>
+ <p class="sm mut">${record.review.length?'На повторе '+record.review.length+'. Ошибки и задачи с подсказкой вернутся через день, затем через три.':'Введи ответ сам. Справа — доля верных шагов без подсказки.'}</p></div>
+ <div class="sec"><h2>Все темы</h2><div>${items.map(([k,[title,desc]])=>{
+  const s=record.stats[k];
+  return `<button class="tpc" data-a="lesson" data-v="${k}"><span><b>${title}</b><span class="sm mut">${desc}${s?.n?' · '+s.ok+' из '+s.n:''}</span></span><span class="num">${s?.n?Math.round(s.ok*100/s.n)+'%':'›'}</span></button>`;
+ }).join('')}</div></div>
+ ${record.review.length?`<div class="sec"><h2>Мои ошибки</h2>${record.review.map((x,j)=>`<button class="tpc" data-a="retryStudy" data-v="${j}">${D.names[x.k][0]}<span class="mut sm">${x.due<=Date.now()?'Пора повторить':new Date(x.due).toLocaleDateString('ru-RU')} ›</span></button>`).join('')}</div>`:''}</section>`;
+}
+function renderStudy(){
+ if(!lesson)return studyMenu();
+ const l=lesson,s=l.steps[l.index],r=l.results[l.index],last=l.index===l.steps.length-1;
+ const cards=(a,t)=>a.length?`<div><span class="lb">${t}</span><div class="studyCards">${a.map(c=>still(c,'k')).join('')}</div></div>`:'';
+ const show=x=>typeof x==='number'?D.fmt(x):x;
+ const choices=typeof s.value==='string';
+ return `<section class="study assignment"><div class="brief">
+ <div class="row"><button class="lnk" data-a="study" data-v="1">‹ Все темы</button><span class="mut sm">${l.repeat?'Повтор · ':''}Шаг ${l.index+1} из ${l.steps.length}</span></div>
+ <h2>${l.title||D.names[l.k][0]}</h2><div class="segments">${l.steps.map((_,j)=>`<i class="${l.results[j]?l.results[j].ok?'right':'miss':j===l.index?'now':''}"></i>`).join('')}</div>
+ ${l.hero.length?`<div class="studyDeal">${cards(l.hero,'У тебя')}${cards(l.opp,'Соперник')}${cards(l.board,'На столе')}</div>`:''}
+ <p>${l.intro}</p>
+ ${l.index?`<details><summary>Ответы · ${l.steps.slice(0,l.index).map(x=>show(x.value)+' '+x.unit).join(" · ")}</summary>${l.steps.slice(0,l.index).map(x=>`<p><b>${x.q}</b><br>${x.why}</p>`).join('')}</details>`:''}
+ </div><div class="exercise"><h2>${s.q}</h2>
+ ${r?`<div aria-live="polite"><div class="studyResult ${r.ok?'right':'miss'}">${r.ok?'Верно':r.skip?'Решение':r.correct?'С подсказкой':'Разберём'} · ${show(s.value)} ${s.unit==='карт'?plural(s.value,'карта','карты','карт'):s.unit}</div>
+ ${!r.correct&&!r.skip?`<p>Твой ответ — ${show(r.v)} ${s.unit}. ${r.error||''}</p>`:''}</div>
+ <p>${s.why}</p><div class="lessonNote"><b>На что смотреть</b><p>${s.trap}</p></div>
+ ${last&&!l.custom?`<p class="mut sm">Самостоятельно — ${l.results.filter(x=>x.ok).length} из ${l.steps.length}. ${l.status}</p>`:''}
+ <button class="btn pri" data-a="studyNext">${last?l.custom?'К раздаче':'Ещё задача':'Дальше'}</button>
+ ${last&&!l.custom?'<button class="lnk" data-a="study" data-v="1">Выбрать тему</button>':''}`:
+ `${choices?`<div class="row">${['Пас','Равны','Колл'].map(a=>`<button class="btn" data-a="solve" data-v="${a}">${a}</button>`).join('')}</div>`:
+ `<div class="row">${s.value<0||s.q.includes('знак')?'<button class="btn sq" data-a="negative">±</button>':''}<label class="studyInput"><input id="studyValue" aria-label="Ответ" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="10" value="${esc(l.draft||'')}">${s.unit}</label><button class="btn pri" data-a="solve">Проверить</button></div>
+ <span class="mut sm">${s.unit==='%'?'Можно округлить до целого процента.':s.unit==='ББ'?'Округли до десятых ББ.':'Введи целое число.'}</span>`}
+ ${l.hint?`<p class="lessonNote">${s.hint}</p>`:''}
+ <div class="row">${l.hint?'':'<button class="lnk" data-a="studyHint">Подсказка</button>'}<button class="lnk" data-a="solve" data-v="skip">Показать решение</button></div>`}</div></section>`;
+}
+function solveStudy(a){
+ const l=lesson;
+ if(!l||l.results[l.index])return;
+ const s=l.steps[l.index], skip=a==='skip', raw=(l.draft||'').trim().replace(',','.');
+ if(!a&&!/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw))return toast('Введи число');
+ const v=a||Number(raw), tol=s.unit==='%'?.500001:s.unit==='ББ'?.050001:0;
+ const correct=v===s.value||Math.abs(v-s.value)<=tol,ok=correct&&!l.hint;
+ l.results.push({v,skip,correct,ok,error:s.errors.find(([x])=>Math.abs(v-x)<=tol)?.[1]});
+ if(!l.custom){
+  const stat=record.stats[l.k];stat.n++;if(ok)stat.ok++;
+  const queue=record.review,old=queue.find(x=>x.k===l.k&&x.i===l.i),day=86400000;
+  if(!ok){
+   const item=old||{k:l.k,i:l.i};
+   Object.assign(item,{due:Date.now()+day,pass:0});
+   if(!old)queue.push(item);
+   l.status='Добавлено в повтор на завтра.';
+  }else if(old&&l.results.length===l.steps.length&&l.results.every(x=>x.ok)){
+   if(old.due>Date.now())l.status='Досрочная тренировка. Дата повтора сохранена.';
+   else if(old.pass){queue.splice(queue.indexOf(old),1);l.status='Два успешных повтора. Ошибка закрыта.'}
+   else{old.pass=1;old.due=Date.now()+3*day;l.status='Закрепи ещё раз через три дня.'}
+  }
+  l.status??='';
+  try{localStorage.setItem('rp2study',JSON.stringify(record))}catch{toast('Не удалось сохранить прогресс')}
+ }
+ draw();scrollTo(0,0);
+}
+// Keep the answer row in the visible area when the software keyboard opens.
+function revealStudyInput(){
+ const el=document.activeElement, view=window.visualViewport;
+ if(!view)return;
+ const space=Math.max(0,innerHeight-view.height);
+ app.style.setProperty('--keyboard-space',space+'px');
+ if(el?.id!=='studyValue'||space<90)return;
+ const rect=el.closest('.row').getBoundingClientRect();
+ const delta=rect.bottom-view.offsetTop-view.height+18;
+ if(delta>0)window.scrollBy(0,delta);
+}
+window.visualViewport?.addEventListener('resize',revealStudyInput);
+document.addEventListener('focusin',()=>requestAnimationFrame(revealStudyInput));
+document.addEventListener('input',e=>{if(e.target.id==='studyValue')lesson.draft=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='studyValue'){e.target.blur();solveStudy()}});
+// Упражнение до или после выбора хода не меняет статистику самой раздачи.
+function handExercise(z){
+ const {r,c,spot}=z,post=z.t==='post';
+ const raw=post?r.potNow:r.odds?.pot??r.pot;
+ if(!(raw>0))return null;
+ const p=+raw.toFixed(2);
+ const cost=post?r.toCall:r.odds?.pay??(r.stake&&Math.abs(r.chip-r.cost/(raw+r.cost))<.001?r.cost:0);
+ const base={custom:true,index:0,results:[],hero:c,board:post?spot.board:[],opp:[]};
+ if(cost>0){
+  const pay=+cost.toFixed(2), total=p+pay;
+  return {...base,title:'Цена колла',
+   intro:`Банк со ставкой соперника ${D.fmt(p)} ББ. Доплатить ${D.fmt(pay)} ББ. Считай по этим числам без будущих ставок и выплат.`,
+   steps:[D.price(p,pay),D.step('На сколько ББ изменится EV колла, если эквити вырастет на 5 процентных пунктов?',total*.05,'ББ',
+    'Стоимость колла не меняется. Меняется только твоя доля итогового банка.',
+    `Итоговый банк ${D.fmt(total)} ББ. Каждый пункт эквити стоит ${D.fmt(total*.01)} ББ. Пять пунктов дают ${D.fmt(total)} × 0,05 ≈ ${D.fmt(total*.05)} ББ.`,
+    'Если ты переоценил частоту блефов и завысил эквити на эти пять пунктов, столько же придётся вычесть. Небольшой перевес может исчезнуть.') ]};
+ }
+ if(!post&&r.kind.k!=='first')return null;
+ const risk=+(p*.75).toFixed(2);
+ return {...base,title:'Цена блефа',
+  intro:`В банке ${D.fmt(p)} ББ. Мысленный эксперимент для этого банка. Допустим, ты рискуешь ещё ${D.fmt(risk)} ББ и сдаёшься при любом ответе. Игнорируй ограничения стека и выплаты.`,
+  steps:[D.step('Как часто все должны сбросить, чтобы ставка вышла в ноль?',100*risk/(p+risk),'%',
+   'Риск раздели на сумму риска и награды.',
+   `Риск ${D.fmt(risk)} ББ ради ${D.fmt(p)} ББ. Порог ${D.fmt(risk)} / ${D.fmt(p+risk)} = ${D.pct(risk/(p+risk))}.`,
+   'Это ориентир для чистого блефа, а не совет по размеру ставки. В реальной раздаче часть банков можно выиграть после колла.'),
+   D.step('Если осталось двое и каждый независимо сбрасывает в 60% случаев, как часто банк достанется сразу?',36,'%',
+    'Нужны два паса одновременно.',
+    'Вероятность обоих пасов равна 0,6 × 0,6 = 36%. Одна и та же ставка против двоих здесь уже не окупается одними пасами.',
+    'Независимость задана для упражнения. На практике второй соперник видит ход первого, а доступные карты связаны.') ]};
+}
+function practiceLink(z){
+ const ex=handExercise(z);
+ return ex?`<button class="lnk" data-a="handMath">${ex.title} · посчитать самому</button>`:'';
+}
+function compareActions(z){
+ const {r,q,a,x}=z;
+ let reason,detail;
+ if(z.t==='post'){
+  const chosen=r.acts[a],alt=r.acts.map((v,i)=>({...v,i})).filter(v=>v.i!==a).sort((a,b)=>b.ev-a.ev)[0];
+  if(!alt)return '';
+  const gap=chosen.ev-alt.ev;
+  reason=`${C.act(chosen,r.toCall>0)} — ${D.fmt(chosen.ev)} ББ, ${C.act(alt,r.toCall>0).toLowerCase()} — ${D.fmt(alt.ev)} ББ. ${Math.abs(gap)<.015*r.potNow?'Разница мала для точности модели. Не заучивай один размер ставки.':'По оценке движка твой ход '+(gap>0?'выигрывает':'уступает')+' примерно '+D.fmt(Math.abs(gap))+' ББ в этом сравнении.'}`;
+  const j=chosen.k==='b'?a:alt.k==='b'?alt.i:null, resp=r.resp?.[j];
+  if(resp){
+   const risk=r.acts[j].to-z.spot.my;
+   detail=`При ставке до ${D.fmt(r.acts[j].to)} ББ ты рискуешь ещё ${D.fmt(risk)}. Чтобы окупиться одними пасами, нужно ${D.pct(risk/(risk+r.potNow))} пасов. Модель ждёт ${D.pct(resp.fold)}. ${resp.eq==null?'':`Против оставшихся рук эквити ${D.pct(resp.eq)}. Сравни с ${D.pct(r.eq)} до ставки. В ответ могут и повысить.`}`;
+  }else if(r.toCall){
+   detail=`Цена колла ${D.pct(r.need)}, эквити ${D.pct(r.eq)}. Если сразу открыть карты, колл по фишкам даёт около ${D.fmt(r.eq*(r.potNow+r.toCall)-r.toCall)} ББ. ${z.spot.board.length<5?'Будущие ставки могут лишить тебя части этой доли или позволить добрать.':'На ривере новых карт уже не будет.'} Давление выплат в эту формулу не входит.`;
+  }else return '';
+ }else{
+  const mix=C.mix(r,q.hand), other=mix.find(([m])=>m!==a),changed=x.what?.find(v=>v.diff);
+  reason=`С ${E.hn(q.hand)} модель выбирает твой ход «${VERB[a]}» ${z.g.f?'с частотой '+D.pct(z.g.f):'реже чем в 2% случаев'}. ${other?'Альтернатива «'+VERB[other[0]]+'» встречается в '+D.pct(other[1])+' случаев.':''} Частота хода не равна шансу выиграть банк.`;
+  detail=changed?`Измени одно условие — «${changed.t}». Теперь чаще всего играют «${VERB[changed.k]}». ${changed.edge?'Это пограничная рука, есть несколько линий.':'Сравни с исходной ситуацией и запомни, какое условие меняет выбор.'}`:
+   `${r.kind.k==='first'?'Чтобы забрать банк без борьбы, нужно, чтобы каждый из них сбросил. Чем больше игроков, тем реже это происходит.':'Учитывай, кто уже проявил силу. Диапазон после повышения обычно сильнее диапазона первого входа.'} ${z.g.cost===null?'Точной разницы в ББ между этими линиями в таблице нет.':''}`;
+ }
+ return `<details class="lessonNote"><summary>Почему не иначе?</summary><p>${esc(reason)}</p><p>${esc(detail)}</p></details>${practiceLink(z)}`;
+}
 function vTrain() {
+  if(studying)return hd('Тренажёр')+studyNav()+renderStudy();
   const all = TS.topic === 'mix', acc = TS.n ? Math.round(100 * Object.entries(TS.top).reduce((a, [k, x]) => a + (k === 'icm' ? 0 : x.ok), 0) / TS.n) : 0;
-  let o = `${hd('Тренажёр')}<button class="tsel" data-a="sh" data-v="topics"><span><span class="lb">Тема${TS.own ? ', стеки моего турнира' : ''}</span><b>${all ? 'Всё подряд, упор на слабое' : TS.topic === 'full' ? 'Раздача целиком' : TP[TS.topic]}</b></span><span class="tr"><span class="lb">Верно</span><span class="num">${TS.n ? acc + '%' : '–'}</span></span><span class="tr"><span class="lb">Подряд</span><span class="num">${TS.run}</span></span></button>`;
+  let o = `${hd('Тренажёр')}${studyNav()}<button class="tsel" data-a="sh" data-v="topics"><span><span class="lb">Тема${TS.own ? ', стеки моего турнира' : ''}</span><b>${all ? 'Всё подряд, упор на слабое' : TS.topic === 'full' ? 'Раздача целиком' : TP[TS.topic]}</b></span><span class="tr"><span class="lb">Верно</span><span class="num">${TS.n ? acc + '%' : '–'}</span></span><span class="tr"><span class="lb">Подряд</span><span class="num">${TS.run}</span></span></button>`;
   if (!TR || TR.wait) return o + `<p class="mut" style="margin-top:20px">${TS.topic === 'post' ? 'Считаю раздачу после флопа, первая может занять несколько секунд…' : 'Раздаю…'}</p>`; if (TR.err) return o + `<p style="margin-top:20px">Не получилось раздать. Проверь настройки турнира или выбери другую тему.</p><button class="btn pri" style="width:100%;margin-top:14px" data-a="deal">Попробовать ещё раз</button>`;
   const { q, r, x } = TR, over = TR.t === 'end', post = TR.t === 'post' || over, a = TR.spot, done = TR.a !== undefined, mid = over ? `<span class="pot">Банк ${ru(TR.end.pot || 0)} ББ</span><div class="board">${(TR.end.board || a.board).map(c => still(c, 'k')).join('')}</div>` : post ? `<span class="pot">Банк ${ru(r.potNow)} ББ</span><div class="board">${a.board.map(c => still(c, 'k')).join('')}</div><span class="lb" style="text-decoration:none">В стеке ${ru(r.stack - a.my)} ББ</span>` : `<span class="pot">Банк ${ru(r.pot)} ББ</span><span class="lb" style="text-decoration:none">${q.icm ? `Осталось ${q.left}, призов ${q.pays.length}` : 'До призов далеко'}</span>`;
-  o += ring(q, q.hero, post ? q.acts.map((z, p) => p === q.hero ? null : p === a.line.v ? z : { t: 'f' }) : q.acts, p => [ru(q.stacks[p], q.stacks[p] < 20 ? 1 : 0), 0], 0, mid);
-  if (over) return o + endHtml(TR); if (post) o += histHtml(TR.h);
+  o += '<div class="practice"><div class="situation">' + ring(q, q.hero, post ? q.acts.map((z, p) => p === q.hero ? null : p === a.line.v ? z : { t: 'f' }) : q.acts, p => [ru(q.stacks[p], q.stacks[p] < 20 ? 1 : 0), 0], 0, mid);
+  if (over) return o + '</div><div>' + endHtml(TR) + '</div></div>';
+  if (post) o += histHtml(TR.h);
+  o += '</div><div class="response">';
   const cards = `<div class="cards">${TR.c.map(c => still(c)).join('')}</div>`, L = post ? null : C.mix(r, q.hand), nm = k => k === 'r' ? `Рейз до ${ru(r.size)}` : VERB[k];
   if (!done) {
     o += verdict('n', cards, '', `${TR.id ? '<span class="tagr">Повтор: здесь была ошибка</span>' : TR.fix ? '<span class="tagr">Играем дальше так, как было верно</span>' : ''}<b class="ask">${story(TR)}</b>${post ? r.ip ? 'Ты в позиции: ходишь вторым.' : 'Ты без позиции: ходишь первым.' : ''} Что делаешь?`);
     const B = post ? r.acts.map((x, i) => [i, x.all && x.k === 'b' ? 'j' : x.k, C.act(x, r.toCall > 0), x.k === 'b' && !x.all ? `${Math.round(x.pct * 100)}% банка` : x.k === 'c' ? `${ru(r.toCall)} ББ` : x.k === 'b' ? `${ru(x.to)} ББ` : '']) : (() => { const u = [...new Set(r.kinds)].filter(k => { for (let i = 0; i < 169; i++) if (C.mix(r, i).some(x => x[0] === k)) return 1 }); if (!u.includes('f') && !u.includes('k')) u.unshift('f'); return u.map(k => [k, k, nm(k), k === 'r' ? 'ББ' : '']) })();
-    return o + `<div class="ans">${B.map(([v, k, t, d]) => `<button class="b-${k}" data-a="ans" data-v="${v}">${t}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
+    return o + `<div class="ans">${B.map(([v, k, t, d]) => `<button class="b-${k}" data-a="ans" data-v="${v}">${t}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>${practiceLink(TR)}</div></div>`;
   }
   const g = TR.g, b = post ? r.acts[x.best] : null, top = post ? b.all && b.k === 'b' ? 'j' : b.k : L[0][0], title = post ? b.k === 'b' && !b.all ? r.toCall ? 'Рейз' : 'Ставка' : C.act(b) : VERB[top], sub = post ? b.k === 'b' ? `${r.toCall ? 'до ' : ''}${ru(b.to)} ББ` : '' : top === 'r' ? `до ${ru(r.size)} ББ` : top === 'j' ? `${ru(q.stacks[q.hero])} ББ` : '';
   const mine = post ? C.act(r.acts[TR.a], r.toCall > 0).toLowerCase() : nm(TR.a).toLowerCase(), price = g.cost === null ? 'другой способ игры, точной цены нет' : g.cost >= .005 ? `это −${ru(g.cost, g.cost < 1 ? 2 : 1)} ББ` : '';
   o += `<div class="res l${g.lvl}"><b>${LV[g.lvl]}</b><span>${g.lvl === 3 && !price ? `Твой ответ: ${mine}` : `Твой ответ: ${mine}${price ? ', ' + price : ''}`}${TR.done ? '. Ошибка закрыта' : ''}</span></div>`;
   o += verdict(VB(top), cards, title, [sub, post ? '' : E.hn(q.hand)].filter(Boolean).join(', '));
-  o += `<p class="keyt">${esc(x.key)}</p>`;
+  o += `<p class="keyt">${esc(x.key)}</p>${compareActions(TR)}`;
   o += bars(post ? r.acts.map((z, i) => ({ k: z.all && z.k === 'b' ? 'j' : z.k, f: z.f, t: C.act(z, r.toCall > 0) })).filter(z => z.f > .015).sort((p, q) => q.f - p.f) : L.map(([k, f]) => ({ k, f, t: nm(k) })));
   const tb = R => `<table class="tb cal">${R.map(z => `<tr><td>${esc(z[0])}</td><td class="num">${esc(z[1])}</td></tr>`).join('')}</table>`;
   o += `<div class="sec"><h2>Расчёт</h2>${tb(x.rows)}</div>`;
@@ -318,7 +475,7 @@ function vTrain() {
   if (x.what?.length) o += `<div class="sec"><h2>${x.what.some(z => z.diff) ? 'Когда ответ меняется' : 'В соседних ситуациях ответ тот же'}</h2><table class="tb cal">${x.what.map(z => `<tr class="${z.diff ? 'df' : ''}"><td>${z.t}</td><td>${VERB[z.k]}${z.edge ? ', на границе' : ''}</td></tr>`).join('')}</table></div>`;
   if (!post) o += `<div class="sec"><h2>Граница диапазона</h2>${x.border ? `<p>${esc(x.border)}</p>` : ''}${grid(r, q.hand)}<p class="sm mut">${cell !== null ? `<b>${E.hn(cell)}</b>: ${C.mix(r, cell).map(z => `${VERB[z[0]].toLowerCase()} ${Math.round(z[1] * 100)}%`).join(', ')}` : 'Выше диагонали одна масть (s), ниже разные (o). Нажми на клетку, чтобы увидеть частоты.'}</p><details><summary>Весь диапазон списком</summary><p>${esc(x.note) || 'Здесь не играет ни одна рука.'}</p></details></div>`;
   if (x.notes.length) o += `<div class="sec"><h2>Ещё важно</h2><div class="why">${x.notes.map(z => `<p>${esc(z)}</p>`).join('')}</div></div>`;
-  return o + `<div class="sec"><button class="lnk" data-a="lab">Открыть раздачу в разборе и поменять условия</button></div>`;
+  return o + `<div class="sec"><button class="lnk" data-a="lab">Открыть раздачу в разборе и поменять условия</button></div></div></div>`;
 }
 function topicSheet() {
   const row = (k, t, d, x) => `<button class="tpc" data-a="topic" data-v="${k}" aria-pressed="${TS.topic === k}"><span><b>${t}</b><span class="sm mut">${d}</span></span><span class="num">${x && x.n ? Math.round(100 * x.ok / x.n) + '%' : ''}</span></button>`;
@@ -429,6 +586,19 @@ const ACT = {
   cell(v) { cell = +v; draw() }, side() { side = side === 'me' ? 'he' : 'me'; draw() },
   antet(v) { S.anteT = v; S.struct.forEach(x => x.a = null); S.ante = null; re() }, n(v) { mark(1); const o = S.n, d = S.hero - o; S.n = +v; if (S.left < S.n) S.left = S.n; S.hero = clamp(S.n + d, 0, S.n - 1); S.hand.acts = []; S.hand.fl = null; re() }, shape(v) { S.shape = +v; S.pays = null; re() }, icm() { S.icm = !S.icm; re() }, opp() { S.oppIcm = !S.oppIcm; re() }, unit(v) { S.unit = v; re() }, theme(v) { S.theme = v; theme(); re() },
   st(v) { const [id, d] = v.split(':'), up = +d > 0; if (id === 'left') { setLeft(S.left + +d); if (S.left < S.n) { S.hand.acts = []; S.hand.fl = null } } if (id === 'paid') { S.paid = clamp(S.paid + +d, 1, 60); S.pays = null } if (id === 'avg') setAvg(Math.max(S.bb, S.avg + d * S.bb)); re() },
+  study(v){studying=!!+v;lesson=null;draw();scrollTo(0,0)},
+  recommend(){const due=reviewDue()[0];if(due)return startLesson(due.k,due.i);startLesson($('#app [data-a=recommend]').dataset.v)},
+  lesson(k){startLesson(k)},retryStudy(j){const x=record.review[j];startLesson(x.k,x.i)},
+  studyHint(){lesson.hint=true;draw()},solve:solveStudy,
+  negative(){const el=$('#studyValue');el.value=el.value.startsWith('-')?el.value.slice(1):'-'+el.value;lesson.draft=el.value;el.focus()},
+  studyNext(){
+   if(lesson.index+1===lesson.steps.length)return lesson.custom?ACT.study('0'):startLesson(lesson.k);
+   lesson.index++;lesson.draft='';lesson.hint=false;draw();scrollTo(0,0);
+  },
+  handMath(){
+   lesson=handExercise(TR);studying=!!lesson;
+   draw();scrollTo(0,0);
+  },
   deal() { cell = null; deal() }, ans: answer, goon: goOn, topic(v) { TS.topic = v; save(); close(); deal() }, town() { TS.own = +!TS.own; save(); drawSheet(); deal() }, lab, rst() { TS = { ...TS, n: 0, cost: 0, run: 0, best: 0, top: {}, err: [] }; save(); re() },
   keep() { const f = S.hand.fl, r = PRE, h = handIx(S.hand.cards); if (!r) return; const pr = f && POST && !POST.err ? VERB[groups(POST)[0].k === 'j' ? 'j' : groups(POST)[0].k] : r.free ? 'Банк' : preName(r, mixOf(r, h)[0][0])[0]; LOG.unshift({ at: Date.now(), s: snap(), t: `${E.hn(h)} на ${pos(S.hero)}, ${ru(inBB(chips(S.hero)))} ББ`, d: `${f ? STR[street(f)] : 'До флопа'}: ${pr.toLowerCase()}. ${S.left} ${plural(S.left, 'игрок', 'игрока', 'игроков')}` }); LOG.length = Math.min(LOG.length, 200); save(); toast('Сохранено в дневник') },
   open(v) { const x = LOG[+v]; if (!LIVE) LIVE = snap(); Object.assign(S, clone(x.s)); UNDO = []; POST = INFO = null; S.tab = 'hand'; go(); scrollTo(0, 0) }, back() { Object.assign(S, LIVE); LIVE = null; UNDO = []; POST = INFO = null; go() }
@@ -456,7 +626,7 @@ let tt; function toast(t, b) { const el = $('#toast'); el.textContent = ''; cons
 // ---------- отрисовка
 function draw() {
   const a = document.activeElement; if (drag || a && app.contains(a) && a.matches('input')) { drawLater = 1; return } drawLater = 0; const open = !!app.querySelector('details[open]');
-  const ly = app.querySelector('.lvs')?.scrollTop; app.innerHTML = { hand: vHand, tour: vTour, train: vTrain, log: vLog }[S.tab](); if (open) app.querySelector('details')?.setAttribute('open', ''); const lv = app.querySelector('.lvs'); if (lv) lv.scrollTop = ly ?? Math.max(0, lv.querySelector('.cur').offsetTop - lv.offsetTop - 96); const bar = barHtml(); app.className = bar ? '' : 'nobar'; $('#bar').innerHTML = bar; $('#bar').hidden = !bar;
+  app.classList.toggle('training', S.tab==='train'); const ly = app.querySelector('.lvs')?.scrollTop; app.innerHTML = { hand: vHand, tour: vTour, train: vTrain, log: vLog }[S.tab](); if (open) app.querySelector('details')?.setAttribute('open', ''); const lv = app.querySelector('.lvs'); if (lv) lv.scrollTop = ly ?? Math.max(0, lv.querySelector('.cur').offsetTop - lv.offsetTop - 96); const bar = barHtml(); app.classList.toggle('nobar', !bar); $('#bar').innerHTML = bar; $('#bar').hidden = !bar;
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 let drawLater = 0; document.addEventListener('focusout', () => setTimeout(() => { if (drawLater) draw(); if (sheetLater && sheet) drawSheet() }, 30));
